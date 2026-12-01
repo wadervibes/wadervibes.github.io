@@ -559,7 +559,97 @@
       filter:
         drop-shadow(0 0 4px #38bdf8)
         drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
-    }  
+    }
+
+    /* --- How to Use Button: Text Dissolves -> Hollow Glowing Blue Book Opening Pages --- */
+    .how-to-use-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 178, 103, 0.15);
+      color: var(--accent);
+      border: 1.5px solid rgba(24, 178, 103, 0.38);
+      padding: 0.32rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      overflow: hidden;
+      transition:
+        border-color 0.28s ease,
+        box-shadow 0.28s ease,
+        background 0.28s ease,
+        transform 0.22s ease;
+    }
+    .how-to-use-chip .chip-text {
+      display: inline-block;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .how-to-use-chip .open-book-icon {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: #7dd3fc;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transform: scale(0.65) translateY(3px);
+      transition:
+        opacity 0.25s ease,
+        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+        filter 0.25s ease;
+      pointer-events: none;
+    }
+    .how-to-use-chip .book-page-left,
+    .how-to-use-chip .book-page-right {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .how-to-use-chip .book-page-left {
+      transform-origin: 12px 19px;
+      transform: scaleX(0.45) skewY(12deg);
+    }
+    .how-to-use-chip .book-page-right {
+      transform-origin: 12px 19px;
+      transform: scaleX(0.45) skewY(-12deg);
+    }
+    .how-to-use-chip:hover,
+    .how-to-use-chip:active,
+    .how-to-use-chip:focus-visible {
+      transform: translateY(-1px);
+      background: radial-gradient(ellipse at 50% 0%, #0b2d4d 0%, #061422 92%);
+      border-color: #38bdf8;
+      box-shadow:
+        0 0 14px rgba(56, 189, 248, 0.75),
+        0 0 26px rgba(14, 165, 233, 0.4),
+        inset 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .how-to-use-chip:hover .chip-text,
+    .how-to-use-chip:active .chip-text,
+    .how-to-use-chip:focus-visible .chip-text {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    .how-to-use-chip:hover .open-book-icon,
+    .how-to-use-chip:active .open-book-icon,
+    .how-to-use-chip:focus-visible .open-book-icon {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter:
+        drop-shadow(0 0 4px #38bdf8)
+        drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+    }
+    .how-to-use-chip:hover .book-page-left,
+    .how-to-use-chip:hover .book-page-right,
+    .how-to-use-chip:active .book-page-left,
+    .how-to-use-chip:active .book-page-right,
+    .how-to-use-chip:focus-visible .book-page-left,
+    .how-to-use-chip:focus-visible .book-page-right {
+      transform: scaleX(1) skewY(0deg);
+    }
     .hero {
       text-align: center;
       padding: 3.5rem 5% 2rem;
@@ -1216,12 +1306,12 @@
       transform: scale(1.04);
     }
 
-    /* --- Floating Cart Pill & Slide-Out Drawer --- */
+    /* --- Floating Cart Pill: Text Dissolves -> Hollow Glowing Blue Shopping Cart --- */
     .cart-header-btn {
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
+      justify-content: center;
       background: rgba(24, 178, 103, 0.16);
       border: 1.5px solid #25e080;
       color: #7ef9d0;
@@ -1230,12 +1320,62 @@
       font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
+      overflow: hidden;
       box-shadow: 0 0 12px rgba(37, 224, 128, 0.3);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition:
+        border-color 0.28s ease,
+        box-shadow 0.28s ease,
+        background 0.28s ease,
+        transform 0.22s ease;
     }
-    .cart-header-btn:hover {
+    .cart-header-btn .chip-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .cart-header-btn .shopping-cart-icon {
+      position: absolute;
+      width: 23px;
+      height: 23px;
+      fill: none;
+      stroke: #7dd3fc;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transform: scale(0.65) translateX(-6px);
+      transition:
+        opacity 0.25s ease,
+        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+        filter 0.25s ease;
+      pointer-events: none;
+    }
+    .cart-header-btn:hover,
+    .cart-header-btn:active,
+    .cart-header-btn:focus-visible {
       transform: translateY(-1px);
-      box-shadow: 0 0 18px rgba(37, 224, 128, 0.6);
+      background: radial-gradient(ellipse at 50% 0%, #0b2d4d 0%, #061422 92%);
+      border-color: #38bdf8;
+      box-shadow:
+        0 0 14px rgba(56, 189, 248, 0.75),
+        0 0 26px rgba(14, 165, 233, 0.4),
+        inset 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .cart-header-btn:hover .chip-content,
+    .cart-header-btn:active .chip-content,
+    .cart-header-btn:focus-visible .chip-content {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    .cart-header-btn:hover .shopping-cart-icon,
+    .cart-header-btn:active .shopping-cart-icon,
+    .cart-header-btn:focus-visible .shopping-cart-icon {
+      opacity: 1;
+      transform: scale(1) translateX(0);
+      filter:
+        drop-shadow(0 0 4px #38bdf8)
+        drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
     }
     .cart-badge-count {
       background: #18b267;
@@ -1341,6 +1481,7 @@
         display: none;
       }
       .nav-badge,
+      .how-to-use-chip,
       .track-order-chip,
       .cart-header-btn {
         padding: 0.28rem 0.62rem;
@@ -1406,8 +1547,16 @@
           <ellipse cx="16.2" cy="10.8" rx="1.5" ry="2.8" fill="#b91c1c" stroke="#ffffff" stroke-width="0.75" />
         </svg>
       </span>
-      <button type="button" class="nav-badge" onclick="openNativePicker('customer-guide-modal')" aria-label="How to Use Store">
+      <button type="button" class="how-to-use-chip" onclick="openNativePicker('customer-guide-modal')" aria-label="How to Use Store">
         <span class="chip-text">How to Use</span>
+        <svg class="open-book-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="book-page-left" d="M2 5.5h6.5a3.5 3.5 0 0 1 3.5 3.5v10.5a2.5 2.5 0 0 0-2.5-2.5H2V5.5z" />
+          <path class="book-page-right" d="M22 5.5h-6.5A3.5 3.5 0 0 0 12 9v10.5a2.5 2.5 0 0 1 2.5-2.5H22V5.5z" />
+          <line class="book-page-left" x1="5" y1="9.5" x2="9" y2="9.5" />
+          <line class="book-page-left" x1="5" y1="12.5" x2="9" y2="12.5" />
+          <line class="book-page-right" x1="15" y1="9.5" x2="19" y2="9.5" />
+          <line class="book-page-right" x1="15" y1="12.5" x2="19" y2="12.5" />
+        </svg>
       </button>
       <button type="button" id="open-track-header" class="track-order-chip" aria-label="Track Order">
         <span class="chip-text">Track Order</span>
@@ -1418,6 +1567,17 @@
           <path d="M18 9.5h3.8l2.7 3.2v3.8H18V9.5z" />
           <circle cx="11" cy="18.2" r="2.2" />
           <circle cx="21" cy="18.2" r="2.2" />
+        </svg>
+      </button>
+      <button type="button" id="open-cart-btn" class="cart-header-btn" onclick="openCartDrawer()" aria-label="Open Shopping Bag">
+        <span class="chip-content">
+          <span>Bag</span>
+          <span class="cart-badge-count" id="header-cart-count">0</span>
+        </span>
+        <svg class="shopping-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="20" r="1.6" />
+          <circle cx="18" cy="20" r="1.6" />
+          <path d="M2.5 4h2.8l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.5-1.2L20.8 7H6" />
         </svg>
       </button>
       <button type="button" id="open-cart-btn" class="cart-header-btn" onclick="openCartDrawer()" aria-label="Open Shopping Bag">
@@ -1855,7 +2015,7 @@
     <div class="cart-drawer">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.75rem; border-bottom:1px solid var(--border);">
         <h2 style="font-size:1.15rem; color:#bbf7d0; margin:0; display:inline-flex; align-items:center; gap:8px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(37,224,128,0.75));"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(37,224,128,0.75));"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2.5 4h2.8l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.5-1.2L20.8 7H6"/></svg>
           Your @king_wader Bag
         </h2>
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeCartDrawer()">✕</button>
