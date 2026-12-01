@@ -2633,22 +2633,6 @@ function setCurrency(curr) {
 
     function buildDepartmentTree() {
       const tree = new Map();
-      const baseCats = [
-        "Clothes > Tracksuits & Sets",
-        "Clothes > Hoodies & Outerwear",
-        "Clothes > Tees & Tops",
-        "Clothes > Jerseys & Sportswear",
-        "Clothes > Bottoms & Cargos",
-        "Footwear > Kicks & Slides",
-        "Electronics > Smart Wearables",
-        "Electronics > Audio & Gadgets",
-        "Accessories > Caps & Headwear",
-        "Accessories > Watches & Jewelry",
-        "Accessories > Bags & Crossbodies",
-        "Accessories > Eyewear & Scarves",
-        "Adult & Wellness (18+) > Pleasure Toys",
-        "Adult & Wellness (18+) > Intimacy & Care"
-      ];
       const combined = [
         ...ALL_CATEGORIES_LIST,
         ...ALL_PRODUCTS.map(p => inferCategory(p))
@@ -3096,6 +3080,23 @@ function setCurrency(curr) {
     ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
     window.ALL_PRODUCTS = ALL_PRODUCTS;
     if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
+
+    if (ALL_PRODUCTS.length > 0 && WADER_BAG.length > 0) {
+      let bagChanged = false;
+      WADER_BAG = WADER_BAG.filter(b => {
+        const live = ALL_PRODUCTS.find(p => Number(p.id) === Number(b.id));
+        if (!live || Number(live.stock_quantity ?? 7) <= 0) {
+          bagChanged = true;
+          return false;
+        }
+        if (Number(b.price_usd) !== Number(live.price_usd)) {
+          b.price_usd = Number(live.price_usd);
+          bagChanged = true;
+        }
+        return true;
+      });
+      if (bagChanged) saveBagState();
+    }
   } catch (err) {
     ALL_PRODUCTS = [];
   }
@@ -3453,7 +3454,10 @@ function updatePaymentEligibility() {
         ? BASE_BAKED_DELIVERY_USD
         : (discountedSubtotalUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
 
-      const finalTotalUsd = +Math.max(0.01, discountedSubtotalUsd - rebateUsd).toFixed(2);
+      const minFloorUsd = discountedSubtotalUsd === 0
+        ? 0.01
+        : Math.max(0.50, +(rawSubtotalUsd * 0.10).toFixed(2));
+      const finalTotalUsd = +Math.max(minFloorUsd, discountedSubtotalUsd - rebateUsd).toFixed(2);
 
       return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
     }
