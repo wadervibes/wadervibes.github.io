@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=800">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet">
@@ -1295,6 +1295,68 @@
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
+    }
+    @keyframes skeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-card {
+      height: 360px;
+      border-radius: 18px;
+      border: 1px solid rgba(37, 224, 128, 0.16);
+      background: linear-gradient(90deg, rgba(11,34,21,0.7) 25%, rgba(24,178,103,0.14) 50%, rgba(11,34,21,0.7) 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.6s infinite linear;
+    }
+    @media (max-width: 768px) {
+      .promo-top-bar {
+        padding: 0.45rem 0.75rem;
+        font-size: 0.72rem;
+      }
+      header {
+        padding: 0.75rem 0.85rem;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      header::after {
+        left: 0;
+      }
+      .brand {
+        margin-top: 0;
+        height: auto;
+        font-size: 1.45rem;
+      }
+      .crown-icon {
+        width: 24px;
+        height: 26px;
+      }
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.35rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .header-right::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-badge,
+      .track-order-chip,
+      .cart-header-btn {
+        padding: 0.28rem 0.62rem;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+      .hero {
+        padding: 2.2rem 5% 1.4rem;
+      }
+      .grid {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.15rem;
+      }
+      .pay-methods {
+        grid-template-columns: 1fr;
+      }
     }
  </style>
 </head>
