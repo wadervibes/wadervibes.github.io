@@ -1457,10 +1457,10 @@
   <!-- Dynamic Partner Seller Shop Pills -->
   <div class="seller-spot-pills" id="seller-spot-pills" aria-label="Filter by Partner Shop"></div>
 
-    <main class="grid" id="product-grid">
-    <div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted); font-size:0.95rem;">
-      Loading @king_wader drops... (waking up drop hub, please wait a few seconds)
-    </div>
+  <main class="grid" id="product-grid">
+    <div class="skeleton-card"></div>
+    <div class="skeleton-card"></div>
+    <div class="skeleton-card"></div>
   </main>
 
     <!-- Creator POV & Social Community Hub -->
@@ -3337,6 +3337,34 @@ function updatePaymentEligibility() {
       }
     }
 
+    function hydrateSavedBuyerProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "null");
+        if (!saved) return;
+        if (saved.name) document.getElementById("cust-name").value = saved.name;
+        if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
+        if (saved.email) document.getElementById("cust-email").value = saved.email;
+        if (saved.city) document.getElementById("cust-city").value = saved.city;
+        if (saved.county) {
+          document.getElementById("cust-county").value = saved.county;
+          const opt = document.querySelector(`#county-options-list .native-option-item[data-val="${saved.county}"]`);
+          if (opt) {
+            document.getElementById("selected-county-label").textContent = opt.textContent.trim();
+            document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
+            opt.classList.add("active");
+          }
+        }
+      } catch (e) {}
+    }
+
+    function persistBuyerProfile(profile) {
+      try {
+        localStorage.setItem("wader_buyer_profile_v1", JSON.stringify(profile));
+      } catch (e) {}
+    }
+
+    hydrateSavedBuyerProfile();
+
     document.getElementById("cust-city").addEventListener("input", () => {
       updatePaymentEligibility();
       refreshCheckoutSummary();
@@ -3353,6 +3381,14 @@ function updatePaymentEligibility() {
       const shippingAddress = document.getElementById("cust-address").value.trim();
       const city = document.getElementById("cust-city").value.trim();
       const county = document.getElementById("cust-county").value;
+
+      persistBuyerProfile({
+        name: customerName,
+        phone: customerPhone,
+        email: customerEmail,
+        county: county,
+        city: city
+      });
 
       const { qty, sizeSummary, finalTotalUsd, orderTitle } = getCheckoutTotals();
       const priceVal = finalTotalUsd;
