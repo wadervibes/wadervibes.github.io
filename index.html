@@ -1717,7 +1717,7 @@
     transition: max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
   }
   #wader-older-comments.open {
-    max-height: 2400px;
+    max-height: none;
     opacity: 1;
   }
       /* Order Ref / Phone Input (Forest Green, No Blue) */
@@ -3737,14 +3737,19 @@ function updatePaymentEligibility() {
       }
 
       unlockAudio();
-      const lockedRate = FROZEN_CHECKOUT_RATE || USD_TO_KES;
-      const kesAmount = Math.round((Number(priceVal || 0) * lockedRate) / 10) * 10;
+      const lockedRate = Number(FROZEN_CHECKOUT_RATE || USD_TO_KES || 130);
+      const kesAmount = Math.max(10, Math.round((Number(priceVal || 0) * lockedRate) / 10) * 10);
+      const amountInSubunits = Math.round(kesAmount * 100);
+      const safeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)
+        ? customerEmail
+        : "checkout@wadervibes.ke";
 
       const handler = PaystackPop.setup({
         key: PAYSTACK_PUBLIC_KEY,
-        email: customerEmail,
-        amount: kesAmount * 100,
+        email: safeEmail,
+        amount: amountInSubunits,
         currency: "KES",
+        ref: "WDR-" + Date.now() + "-" + Math.floor(1000 + Math.random() * 9000),
         metadata: {
           product_id: activeProduct.id,
           product_title: orderTitle,
@@ -3753,7 +3758,7 @@ function updatePaymentEligibility() {
           items: orderItems,
           customer_name: customerName,
           customer_phone: customerPhone,
-          customer_email: customerEmail,
+          customer_email: safeEmail,
           shipping_address: shippingAddress,
           city: city,
           county: county,
