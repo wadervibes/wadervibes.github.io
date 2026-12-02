@@ -3381,7 +3381,13 @@ function updatePaymentEligibility() {
       refreshCheckoutSummary();
     });
 
-    document.getElementById("search-input").addEventListener("input", renderProducts);
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      if (!e.target.value.trim()) {
+        const banner = document.getElementById("shared-drop-banner");
+        if (banner) banner.style.display = "none";
+      }
+      renderProducts();
+    });
 
     document.getElementById("close-modal").addEventListener("click", () => {
       releaseFrozenViewPrice();
