@@ -2626,7 +2626,7 @@ function setCurrency(curr) {
     let activeSubCategory = "all";
     let activeSellerShop = "all";
     let activeProduct = null;
-    let isAgeVerified = sessionStorage.getItem("wader_18_verified") === "1";
+    let isAgeVerified = false;
     let pendingAgeAction = null;
 
     const SVG_CROWN_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="M2 18L4.5 7.5L9.5 12L12 5L14.5 12L19.5 7.5L22 18H2Z"/><path d="M3 21H21"/></svg>`;
@@ -2731,6 +2731,9 @@ function setCurrency(curr) {
         `<button type="button" class="filter-btn ${activeDepartment === "all" ? "active" : ""}" onclick="selectDepartment('all')">All Drops</button>`,
         ...depts.map(dept => {
           const subs = Array.from(tree.get(dept) || []);
+          const lock18Pill = isAgeVerified
+            ? `<button type="button" class="filter-btn adult-dept" onclick="lockAdultSection()">🔒 Lock 18+</button>`
+            : "";          
           const hasSubs = subs.length > 0;
           const isAct = activeDepartment === dept;
           const adultCls = isAdultFlag(dept) ? "adult-dept" : "";
