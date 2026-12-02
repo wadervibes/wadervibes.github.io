@@ -2749,7 +2749,7 @@ function setCurrency(curr) {
           const safeDept = escapeHTML(dept).replace(/'/g, "\\'");
           return `<button type="button" class="filter-btn ${adultCls} ${isAct ? "active" : ""}" onclick="selectDepartment('${safeDept}')">${escapeHTML(dept)}${hasSubs ? (isAct ? " ▴" : " ▾") : ""}</button>`;
         }),
-        `<button type="button" class="filter-btn" style="border-style:dashed;" onclick="openAllCategoriesModal()">All (${depts.length}) ⌕</button>`
+        `<button type="button" class="filter-btn" style="border-style:dashed;" onclick="openAllCategoriesModal()">All (${depts.length}) ⌕</button>${lock18Pill}`
       ].join("");
 
       if (drawer) {
