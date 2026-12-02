@@ -3252,7 +3252,6 @@ function setCurrency(curr) {
             </button>
           </div>
         </div>
-        </div>
         <p class="card-desc">${safeDesc}</p>
         <div class="price-row">
           <span class="price">${escapeHTML(priceVal)}</span>
@@ -3935,7 +3934,7 @@ async function confirmBuyerDelivery(reference, btnEl) {
   }
 }
 function shareStorefrontDrop(title, btnEl) {
-  const shareUrl = `https://wadervibes.github.io{encodeURIComponent(title || "")}`;
+  const shareUrl = `https://wadervibes.github.io/?drop=${encodeURIComponent(title || "")}`;
   const shareText = `Check out ${title} on Wadervibes! Use code THIS_IS_US at checkout: ${shareUrl}`;
   navigator.clipboard.writeText(shareText).then(() => {
     const origHTML = btnEl.innerHTML;
