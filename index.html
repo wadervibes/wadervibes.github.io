@@ -3223,13 +3223,22 @@ function setCurrency(curr) {
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
+
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
-          <button type="button" onclick="discussDropInCommunity(${Number(item.id)})"
-            style="display:inline-flex; align-items:center; gap:5px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; cursor:pointer;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            Discuss
-          </button>
+          <div style="display:inline-flex; align-items:center; gap:5px;">
+            <button type="button" data-title="${safeTitle}" onclick="shareStorefrontDrop(this.dataset.title, this)"
+              style="display:inline-flex; align-items:center; gap:4px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; cursor:pointer;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Share
+            </button>
+            <button type="button" onclick="discussDropInCommunity(${Number(item.id)})"
+              style="display:inline-flex; align-items:center; gap:5px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; cursor:pointer;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Discuss
+            </button>
+          </div>
+        </div>
         </div>
         <p class="card-desc">${safeDesc}</p>
         <div class="price-row">
