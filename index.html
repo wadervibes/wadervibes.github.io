@@ -2710,6 +2710,10 @@ function setCurrency(curr) {
     }
 
     function selectSubCategory(subName) {
+      if ((isAdultFlag(activeDepartment) || isAdultFlag(subName)) && !isAgeVerified) {
+        requireAgeGate(() => selectSubCategory(subName));
+        return;
+      }
       activeSubCategory = (activeSubCategory === subName) ? "all" : subName;
       renderCategoryPills();
       renderProducts();
@@ -2761,7 +2765,16 @@ function setCurrency(curr) {
       renderAllCategoriesModal("");
       openNativePicker("all-categories-modal");
     }
-
+    function openDeptAndSub(deptName, subName) {
+      if ((isAdultFlag(deptName) || isAdultFlag(subName)) && !isAgeVerified) {
+        requireAgeGate(() => openDeptAndSub(deptName, subName));
+        return;
+      }
+      activeDepartment = deptName;
+      activeSubCategory = subName;
+      renderCategoryPills();
+      renderProducts();
+    }
     function renderAllCategoriesModal(filterText = "") {
       const listEl = document.getElementById("all-categories-modal-list");
       if (!listEl) return;
@@ -2786,7 +2799,7 @@ function setCurrency(curr) {
             ${matchingSubs.map(sub => {
               const safeSub = escapeHTML(sub).replace(/'/g, "\\'");
               return `<button type="button" class="subcat-pill ${activeDepartment === dept && activeSubCategory === sub ? "active" : ""}"
-                onclick="closeNativePicker('all-categories-modal'); activeDepartment='${safeDept}'; selectSubCategory('${safeSub}');">
+                onclick="closeNativePicker('all-categories-modal'); openDeptAndSub('${safeDept}', '${safeSub}');">
                 ${escapeHTML(sub)}
               </button>`;
             }).join("")}
