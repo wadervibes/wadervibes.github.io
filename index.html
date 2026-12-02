@@ -2681,7 +2681,6 @@ function setCurrency(curr) {
 
     function confirmAgeVerification() {
       isAgeVerified = true;
-      sessionStorage.setItem("wader_18_verified", "1");
       closeNativePicker("age-gate-modal");
       showWaderToast("18+ Verified • Discreet packaging enabled.");
       if (typeof pendingAgeAction === "function") {
@@ -2751,6 +2750,7 @@ function setCurrency(curr) {
         }),
         `<button type="button" class="filter-btn" style="border-style:dashed;" onclick="openAllCategoriesModal()">All (${depts.length}) ⌕</button>${lock18Pill}`
       ].join("");
+
 
       if (drawer) {
         const activeSubs = activeDepartment !== "all" ? Array.from(tree.get(activeDepartment) || []) : [];
