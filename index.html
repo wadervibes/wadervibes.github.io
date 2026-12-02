@@ -2692,7 +2692,16 @@ function setCurrency(curr) {
         renderProducts();
       }
     }
-
+    function lockAdultSection() {
+      isAgeVerified = false;
+      if (isAdultFlag(activeDepartment) || isAdultFlag(activeSubCategory)) {
+        activeDepartment = "all";
+        activeSubCategory = "all";
+      }
+      renderCategoryPills();
+      renderProducts();
+      showWaderToast("18+ section locked.");
+    }
     function selectDepartment(deptName) {
       if (deptName !== "all" && isAdultFlag(deptName) && !isAgeVerified) {
         requireAgeGate(() => selectDepartment(deptName));
