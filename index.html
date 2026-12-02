@@ -3915,6 +3915,17 @@ async function confirmBuyerDelivery(reference, btnEl) {
     btnEl.disabled = false;
   }
 }
+function shareStorefrontDrop(title, btnEl) {
+  const shareUrl = `https://wadervibes.github.io{encodeURIComponent(title || "")}`;
+  const shareText = `Check out ${title} on Wadervibes! Use code THIS_IS_US at checkout: ${shareUrl}`;
+  navigator.clipboard.writeText(shareText).then(() => {
+    const origHTML = btnEl.innerHTML;
+    btnEl.textContent = "Copied ✓";
+    showWaderToast(`Drop link + promo code THIS_IS_US copied!`);
+    setTimeout(() => { btnEl.innerHTML = origHTML; }, 1800);
+  });
+}
+
 const initialDropParam = new URLSearchParams(window.location.search).get("drop");
 if (initialDropParam && document.getElementById("search-input")) {
   document.getElementById("search-input").value = initialDropParam.trim();
