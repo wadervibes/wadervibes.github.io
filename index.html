@@ -2735,14 +2735,14 @@ function setCurrency(curr) {
 
       const tree = buildDepartmentTree();
       const depts = Array.from(tree.keys());
+      const lock18Pill = isAgeVerified
+        ? `<button type="button" class="filter-btn adult-dept" onclick="lockAdultSection()">🔒 Lock 18+</button>`
+        : "";
 
       rail.innerHTML = [
         `<button type="button" class="filter-btn ${activeDepartment === "all" ? "active" : ""}" onclick="selectDepartment('all')">All Drops</button>`,
         ...depts.map(dept => {
           const subs = Array.from(tree.get(dept) || []);
-          const lock18Pill = isAgeVerified
-            ? `<button type="button" class="filter-btn adult-dept" onclick="lockAdultSection()">🔒 Lock 18+</button>`
-            : "";          
           const hasSubs = subs.length > 0;
           const isAct = activeDepartment === dept;
           const adultCls = isAdultFlag(dept) ? "adult-dept" : "";
