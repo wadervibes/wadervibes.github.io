@@ -4539,8 +4539,12 @@ loadRatings();
       listEl.addEventListener("click", async (e) => {
         const voteBtn = e.target.closest(".wader-vote-btn");
         if (!voteBtn) return;
-        const cid = voteBtn.getAttribute("data-cid");
+        const cid = Number(voteBtn.getAttribute("data-cid"));
         const type = voteBtn.getAttribute("data-vote");
+        if (!Number.isInteger(cid) || cid <= 0) {
+          showCommentStatus("Please refresh the feed before voting on this comment.", true);
+          return;
+        }
         voteBtn.disabled = true;
         try {
           const res = await fetch(`${COMMENTS_API}/${cid}/react`, {
@@ -4554,7 +4558,6 @@ loadRatings();
         }
       });
     }
-
     renderWaderComments();
   }
 
