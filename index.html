@@ -3939,9 +3939,31 @@ function shareStorefrontDrop(title, btnEl) {
   });
 }
 
+function clearSharedDropFilter() {
+  const searchInput = document.getElementById("search-input");
+  const banner = document.getElementById("shared-drop-banner");
+  if (searchInput) searchInput.value = "";
+  if (banner) banner.style.display = "none";
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  activeDepartment = "all";
+  activeSubCategory = "all";
+  activeSellerShop = "all";
+  renderCategoryPills();
+  renderSellerPills();
+  renderProducts();
+}
+
 const initialDropParam = new URLSearchParams(window.location.search).get("drop");
-if (initialDropParam && document.getElementById("search-input")) {
-  document.getElementById("search-input").value = initialDropParam.trim();
+if (initialDropParam && initialDropParam.trim()) {
+  const cleanDrop = initialDropParam.trim();
+  const searchInput = document.getElementById("search-input");
+  const banner = document.getElementById("shared-drop-banner");
+  const nameEl = document.getElementById("shared-drop-name");
+  if (searchInput) searchInput.value = cleanDrop;
+  if (nameEl) nameEl.textContent = cleanDrop;
+  if (banner) banner.style.display = "block";
 }
 syncLiveExchangeRate();
 loadProducts();
