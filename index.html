@@ -2430,6 +2430,7 @@
     }
 
     function openCartDrawer() {
+      freezeProductViewPrice("bag");
       renderCartDrawer();
       document.getElementById("cart-drawer-backdrop").classList.add("active");
     }
@@ -2441,7 +2442,8 @@
 
     function proceedToCartCheckout() {
       if (!WADER_BAG.length) return;
-      closeCartDrawer();
+      freezeProductViewPrice("bag");
+      document.getElementById("cart-drawer-backdrop").classList.remove("active");
       isCartCheckoutMode = true;
       activeProduct = WADER_BAG[0];
       appliedPromo = null;
@@ -3037,16 +3039,21 @@ function setCurrency(curr) {
       return "#18b267";
     }
 
+    function sanitizeHttpUrl(raw) {
+      const clean = String(raw || "").trim();
+      return /^https?:\/\//i.test(clean) ? clean : "";
+    }
+
     function normalizeColorVariants(item) {
       if (!Array.isArray(item.colors)) return [];
+      const fallbackImg = sanitizeHttpUrl(item.image_url);
       return item.colors
         .filter(c => c && c.name)
         .map(c => ({
           name: String(c.name).trim(),
-          image_url: String(c.image_url || item.image_url || "").trim()
+          image_url: sanitizeHttpUrl(c.image_url) || fallbackImg
         }));
     }
-
     function switchCardColor(productId, colorName, imgUrl, dotEl) {
       cardSelectedColors[productId] = { name: colorName, image_url: imgUrl };
       const imgEl = document.getElementById(`card-img-${productId}`);
