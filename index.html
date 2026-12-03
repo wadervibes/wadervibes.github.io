@@ -3242,10 +3242,12 @@ function setCurrency(curr) {
       : "";
 
     const card = document.createElement("article");
-    card.className = "card drop-animate";
+    card.className = window.__WADER_INITIAL_RENDER_DONE__ ? "card" : "card drop-animate";
     card.dataset.productId = item.id;
     if (String(FROZEN_VIEW_PRODUCT_ID) === String(item.id)) card.classList.add("price-frozen");
-    card.style.animationDelay = `${Math.min(cardIdx * 45, 360)}ms`;
+    if (!window.__WADER_INITIAL_RENDER_DONE__) {
+      card.style.animationDelay = `${Math.min(cardIdx * 35, 280)}ms`;
+    }
     card.addEventListener("pointerdown", () => freezeProductViewPrice(item.id));
     const safeTitle = escapeHTML(item.title);
     const safeDesc = escapeHTML(item.description || "Official @king_wader drop.");
@@ -3316,6 +3318,7 @@ function setCurrency(curr) {
       </div>
     `;
     grid.appendChild(card);
+  window.__WADER_INITIAL_RENDER_DONE__ = true;
   });
 
   document.querySelectorAll(".add-bag-btn").forEach((btn) => {
@@ -3788,7 +3791,13 @@ function updatePaymentEligibility() {
           showWaderToast(`Payment successful! Reference: ${response.reference}. Your @king_wader order is being prepared for delivery.`);
           loadProducts();
         },
-        onClose: function() {}
+        onClose: function() {
+          const btn = document.getElementById("submit-order-btn");
+          if (btn) {
+            btn.disabled = false;
+            updatePaymentEligibility();
+          }
+        }
       });
 
       handler.openIframe();
