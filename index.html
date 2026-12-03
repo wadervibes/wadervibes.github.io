@@ -2621,6 +2621,17 @@ function formatPrice(usdAmount) {
   return `$${usd.toFixed(2)} USD`;
 }
 
+function updatePromoTopBarText() {
+  const topBarSpan = document.querySelector("#promo-top-bar span");
+  if (!topBarSpan) return;
+  if (currentCurrency === "USD") {
+    topBarSpan.textContent = `FREE Nationwide Delivery on orders ≥ $${FREE_DELIVERY_THRESHOLD_USD} USD • Tap to copy code:`;
+  } else {
+    const liveThresholdKes = Math.round((FREE_DELIVERY_THRESHOLD_USD * USD_TO_KES) / 10) * 10;
+    topBarSpan.textContent = `FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD}) • Tap to copy code:`;
+  }
+}
+
 function setCurrency(curr) {
   currentCurrency = curr;
   const btnKes = document.getElementById("btn-kes");
@@ -2631,6 +2642,7 @@ function setCurrency(curr) {
     btnUsd.style.background = curr === "USD" ? "#18b267" : "transparent";
     btnUsd.style.color = curr === "USD" ? "#04110a" : "#9eb3a7";
   }
+  updatePromoTopBarText();
   if (typeof renderProducts === "function") renderProducts();
   if (typeof renderCartDrawer === "function") renderCartDrawer();
   if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
