@@ -2482,11 +2482,7 @@
             return;
           }
           USD_TO_KES = Number(data.usd_to_kes);
-          const topBarSpan = document.querySelector("#promo-top-bar span");
-          if (topBarSpan) {
-            const liveThresholdKes = Math.round((FREE_DELIVERY_THRESHOLD_USD * USD_TO_KES) / 10) * 10;
-            topBarSpan.textContent = `FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD}) • Tap to copy code:`;
-          }
+          updatePromoTopBarText();
           if (typeof renderProducts === "function") renderProducts();
           if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
         }
