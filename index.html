@@ -3866,6 +3866,17 @@ document.getElementById("cancel-order-form").addEventListener("submit", async (e
   const el = document.getElementById(id);
   if (el) {
     el.addEventListener("click", () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "null");
+        if (saved) {
+          const nIn = document.getElementById("track-name");
+          const pIn = document.getElementById("track-phone");
+          const eIn = document.getElementById("track-email");
+          if (nIn && !nIn.value && saved.name) nIn.value = saved.name;
+          if (pIn && !pIn.value && saved.phone) pIn.value = saved.phone;
+          if (eIn && !eIn.value && saved.email) eIn.value = saved.email;
+        }
+      } catch (e) {}
       document.getElementById("track-modal").classList.add("active");
     });
   }
