@@ -4468,16 +4468,14 @@ loadRatings();
 
     const rows = [];
     if (!q) {
-      rows.push(`<div class="native-option-item ${!currentId ? "active" : ""}" onclick="selectCommentDrop('', '', '')">General Store Vibe (No specific drop)</div>`);
+      rows.push(`<div class="native-option-item ${!currentId ? "active" : ""}" data-pid="" data-title="" data-shop="" onclick="selectCommentDrop(this.dataset.pid, this.dataset.title, this.dataset.shop)">General Store Vibe (No specific drop)</div>`);
     }
     filtered.forEach(p => {
       const pid = String(p.id || "");
       const title = String(p.title || "").trim();
       const shop = String(p.seller_shop_name || "@king_wader").trim();
       const displayLabel = `${title} (${shop})`;
-      const safeTitle = escapeHTML(title).replace(/'/g, "\\'");
-      const safeShop = escapeHTML(shop).replace(/'/g, "\\'");
-      rows.push(`<div class="native-option-item ${currentId === pid ? "active" : ""}" onclick="selectCommentDrop('${pid}', '${safeTitle}', '${safeShop}')">${escapeHTML(displayLabel)}</div>`);
+      rows.push(`<div class="native-option-item ${currentId === pid ? "active" : ""}" data-pid="${escapeHTML(pid)}" data-title="${escapeHTML(title)}" data-shop="${escapeHTML(shop)}" onclick="selectCommentDrop(this.dataset.pid, this.dataset.title, this.dataset.shop)">${escapeHTML(displayLabel)}</div>`);
     });
 
     listEl.innerHTML = rows.length
