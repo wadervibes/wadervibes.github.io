@@ -3656,6 +3656,13 @@ function updatePaymentEligibility() {
       }
     }
 
+    function updateClearProfileBtnVisibility() {
+      const btn = document.getElementById("clear-saved-profile-btn");
+      if (!btn) return;
+      const hasSaved = Boolean(localStorage.getItem("wader_buyer_profile_v1") || localStorage.getItem("wader_delivered_refs"));
+      btn.style.display = hasSaved ? "inline-block" : "none";
+    }
+
     function applyBuyerProfileToFields(saved) {
       if (!saved) return;
       if (saved.name) {
@@ -3676,12 +3683,14 @@ function updatePaymentEligibility() {
           opt.classList.add("active");
         }
       }
+      updateClearProfileBtnVisibility();
     }
 
     function hydrateSavedBuyerProfile() {
       try {
         const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "null");
         applyBuyerProfileToFields(saved);
+        updateClearProfileBtnVisibility();
       } catch (e) {}
     }
 
@@ -3692,7 +3701,34 @@ function updatePaymentEligibility() {
         if (commentNameEl && !commentNameEl.value && profile.name) {
           commentNameEl.value = profile.name;
         }
+        updateClearProfileBtnVisibility();
       } catch (e) {}
+    }
+
+    function clearSavedBuyerProfile() {
+      try {
+        localStorage.removeItem("wader_buyer_profile_v1");
+        localStorage.removeItem("wader_delivered_refs");
+      } catch (e) {}
+
+      ["cust-name", "cust-phone", "cust-email", "cust-pin", "cust-city", "cust-address",
+       "track-name", "track-phone", "track-email", "track-pin", "sync-identifier", "sync-pin"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+
+      const defaultCounty = document.querySelector('#county-options-list .native-option-item[data-val="Kisumu"]');
+      if (defaultCounty) {
+        document.getElementById("cust-county").value = "Kisumu";
+        document.getElementById("selected-county-label").textContent = defaultCounty.textContent.trim();
+        document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
+        defaultCounty.classList.add("active");
+      }
+
+      updateClearProfileBtnVisibility();
+      updatePaymentEligibility();
+      refreshCheckoutSummary();
+      showWaderToast("Saved profile cleared from this device.");
     }
 
     function toggleCrossDeviceSync() {
