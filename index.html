@@ -3400,7 +3400,8 @@ function setCurrency(curr) {
 function updatePaymentEligibility() {
       const county = document.getElementById("cust-county").value;
       const city = (document.getElementById("cust-city")?.value || "").trim();
-      const isPodEligible = isSameDayEligible(activeProduct, county, city);
+      const isPartnerOrder = _hasPartnerSellerInCheckout();
+      const isPodEligible = !isPartnerOrder && isSameDayEligible(activeProduct, county, city);
       const podOpt = document.getElementById("opt-pod");
       const podSub = document.getElementById("pod-subtext");
       const mpesaOpt = document.getElementById("opt-mpesa");
@@ -3411,6 +3412,8 @@ function updatePaymentEligibility() {
         selectedPayMethod = "mpesa";
       }
 
+      podOpt.style.display = isPartnerOrder ? "none" : "block";
+      podOpt.parentElement.style.gridTemplateColumns = isPartnerOrder ? "1fr" : "1fr 1fr";
       podOpt.classList.toggle("selected", selectedPayMethod === "pod");
       podOpt.style.opacity = isPodEligible ? "1" : "0.55";
       mpesaOpt.classList.toggle("selected", selectedPayMethod === "mpesa");
@@ -3425,6 +3428,10 @@ function updatePaymentEligibility() {
         hint.className = "pod-alert";
         hint.textContent = `Pay on Delivery enabled for ${city || county}! Pay via M-Pesa or Cash when the rider arrives.`;
         submitBtn.textContent = "Confirm Pay on Delivery Order";
+      } else if (isPartnerOrder) {
+        hint.className = "pod-alert";
+        hint.textContent = "Partner Spot drops require upfront online payment (M-Pesa, Airtel Money, Bank, or Card). Your funds are protected in Wadervibes escrow for 48 hours after delivery.";
+        submitBtn.textContent = "Pay Now (M-Pesa, Airtel, Bank & Card)";
       } else if (!isPodEligible) {
         hint.className = "pod-alert warn";
         hint.textContent = `Pay on Delivery is only available when this drop's hub is in your area. Complete your ${county} courier order via M-Pesa, Airtel Money, Bank Transfer, or Card below.`;
