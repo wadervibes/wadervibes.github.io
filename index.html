@@ -2389,6 +2389,8 @@
           color,
           image_url: imgUrl,
           tag: item.tag || "",
+          seller_id: item.seller_id || null,
+          seller_shop_name: item.seller_shop_name || "",
           qty: 1
         });
       }
@@ -3575,8 +3577,22 @@ function updatePaymentEligibility() {
       return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
     }
   
+      function _isPartnerSellerItem(product) {
+        if (!product) return false;
+        if (product.seller_id !== null && product.seller_id !== undefined && String(product.seller_id) !== "") return true;
+        if (String(product.seller_shop_name || "").trim() !== "") return true;
+        return String(product.tag || "").toLowerCase().includes("partner");
+      }
+
+      function _hasPartnerSellerInCheckout() {
+        if (isCartCheckoutMode && WADER_BAG.length > 0) {
+          return WADER_BAG.some(bagItem => _isPartnerSellerItem(bagItem));
+        }
+        return _isPartnerSellerItem(activeProduct);
+      }
+
       function _singleItemSameDay(product, county, city) {
-      if (!product || !product.tag) return false;
+      if (!product || !product.tag || _isPartnerSellerItem(product)) return false;
       const tag = String(product.tag).toLowerCase();
       if (!tag.includes("same-day") && !tag.includes("hub")) return false;
 
