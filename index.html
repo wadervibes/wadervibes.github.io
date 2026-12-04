@@ -4087,13 +4087,14 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
             <div style="color:var(--text-main); font-weight:700; margin-bottom:3px;">${escapeHTML(o.product_title)} (${escapeHTML(o.size)}) &bull; ${escapeHTML(formatPrice(o.amount_usd))}</div>
             ${o.tracking_number ? (() => {
               const rawTrk = String(o.tracking_number || "").trim();
-              const isCourierCode = /^[A-Za-z0-9-]{8,}$/.test(rawTrk);
+              const cleanWaybill = rawTrk.includes(":") ? rawTrk.split(":").slice(1).join(":").trim() : rawTrk;
+              const isCourierCode = /^[A-Za-z0-9-]{6,}$/.test(cleanWaybill);
               return `
               <div style="margin:6px 0; padding:6px 10px; border-radius:8px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span style="font-size:0.75rem; color:#7dd3fc;">${isCourierCode ? "Tracking" : "Shuttle / Dispatch"}: <strong>${escapeHTML(rawTrk)}</strong></span>
+                <span style="font-size:0.75rem; color:#7dd3fc;">Dispatch: <strong>${escapeHTML(rawTrk)}</strong></span>
                 <div style="display:flex; gap:5px;">
-                  <button type="button" data-ref="${escapeHTML(rawTrk)}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#e0f2fe; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Copy</button>
-                  ${isCourierCode ? `<a href="https://www.track123.com/track?trackNos=${encodeURIComponent(rawTrk)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>` : ""}
+                  <button type="button" data-ref="${escapeHTML(cleanWaybill)}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#e0f2fe; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Copy</button>
+                  ${isCourierCode ? `<a href="https://track123.com{encodeURIComponent(cleanWaybill)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>` : ""}
                 </div>
               </div>
             `;
