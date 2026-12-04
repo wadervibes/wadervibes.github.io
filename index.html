@@ -2037,11 +2037,14 @@
         </div>
         <div id="delivery-banner" style="font-size:0.8rem; padding:8px 12px; border-radius:8px; margin-bottom:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#bbf7d0;"></div>
 
-        <!-- Cross-Device Saved Profile Sync -->
+        <!-- Cross-Device Saved Profile Sync & Shared Device Clear -->
         <div style="margin-bottom:12px; padding:8px 10px; border-radius:10px; background:rgba(7,19,13,0.85); border:1px solid rgba(37,224,128,0.28);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:0.75rem; color:#9eb5a7;">Ordered before on another device?</span>
-            <button type="button" id="toggle-cross-sync-btn" onclick="toggleCrossDeviceSync()" style="background:none; border:none; color:#7ef9d0; font-size:0.75rem; font-weight:800; cursor:pointer; padding:0; text-decoration:underline;">Autofill Profile ▾</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.75rem; color:#9eb5a7;">Saved checkout profile</span>
+            <div style="display:inline-flex; align-items:center; gap:10px;">
+              <button type="button" id="clear-saved-profile-btn" onclick="clearSavedBuyerProfile()" style="display:none; background:none; border:none; color:#fca5a5; font-size:0.75rem; font-weight:800; cursor:pointer; padding:0; text-decoration:underline;">Clear Saved ✕</button>
+              <button type="button" id="toggle-cross-sync-btn" onclick="toggleCrossDeviceSync()" style="background:none; border:none; color:#7ef9d0; font-size:0.75rem; font-weight:800; cursor:pointer; padding:0; text-decoration:underline;">Load from Another Device ▾</button>
+            </div>
           </div>
           <div id="cross-sync-box" style="display:none; margin-top:8px;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
