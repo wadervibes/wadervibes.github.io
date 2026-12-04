@@ -3656,31 +3656,86 @@ function updatePaymentEligibility() {
       }
     }
 
+    function applyBuyerProfileToFields(saved) {
+      if (!saved) return;
+      if (saved.name) {
+        document.getElementById("cust-name").value = saved.name;
+        const commentNameEl = document.getElementById("c-name");
+        if (commentNameEl && !commentNameEl.value) commentNameEl.value = saved.name;
+      }
+      if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
+      if (saved.email) document.getElementById("cust-email").value = saved.email;
+      if (saved.city) document.getElementById("cust-city").value = saved.city;
+      if (saved.address) document.getElementById("cust-address").value = saved.address;
+      if (saved.county) {
+        document.getElementById("cust-county").value = saved.county;
+        const opt = document.querySelector(`#county-options-list .native-option-item[data-val="${saved.county}"]`);
+        if (opt) {
+          document.getElementById("selected-county-label").textContent = opt.textContent.trim();
+          document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
+          opt.classList.add("active");
+        }
+      }
+    }
+
     function hydrateSavedBuyerProfile() {
       try {
         const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "null");
-        if (!saved) return;
-        if (saved.name) document.getElementById("cust-name").value = saved.name;
-        if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
-        if (saved.email) document.getElementById("cust-email").value = saved.email;
-        if (saved.city) document.getElementById("cust-city").value = saved.city;
-        if (saved.county) {
-          document.getElementById("cust-county").value = saved.county;
-          const opt = document.querySelector(`#county-options-list .native-option-item[data-val="${saved.county}"]`);
-          if (opt) {
-            document.getElementById("selected-county-label").textContent = opt.textContent.trim();
-            document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
-            opt.classList.add("active");
-          }
-        }
+        applyBuyerProfileToFields(saved);
       } catch (e) {}
     }
 
     function persistBuyerProfile(profile) {
       try {
         localStorage.setItem("wader_buyer_profile_v1", JSON.stringify(profile));
+        const commentNameEl = document.getElementById("c-name");
+        if (commentNameEl && !commentNameEl.value && profile.name) {
+          commentNameEl.value = profile.name;
+        }
       } catch (e) {}
     }
+
+    function toggleCrossDeviceSync() {
+      const box = document.getElementById("cross-sync-box");
+      if (!box) return;
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    }
+
+    document.getElementById("run-cross-sync-btn")?.addEventListener("click", async () => {
+      const identifier = (document.getElementById("sync-identifier")?.value || "").trim();
+      const order_pin = (document.getElementById("sync-pin")?.value || "").trim();
+      const btn = document.getElementById("run-cross-sync-btn");
+      if (!identifier || order_pin.length < 4) {
+        showWaderToast("Enter your checkout phone/email and 4+ char Order PIN.", true);
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/buyer/profile`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, order_pin })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.profile) {
+          showWaderToast(data.error || "Could not find saved profile.", true);
+          return;
+        }
+        applyBuyerProfileToFields(data.profile);
+        persistBuyerProfile(data.profile);
+        document.getElementById("cust-pin").value = order_pin;
+        document.getElementById("cross-sync-box").style.display = "none";
+        updatePaymentEligibility();
+        refreshCheckoutSummary();
+        showWaderToast(`✓ Welcome back, ${data.profile.name}! Delivery details loaded.`);
+      } catch (e) {
+        showWaderToast("Network error loading profile. Try again.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Load";
+      }
+    });
 
     hydrateSavedBuyerProfile();
 
@@ -3706,7 +3761,8 @@ function updatePaymentEligibility() {
         phone: customerPhone,
         email: customerEmail,
         county: county,
-        city: city
+        city: city,
+        address: shippingAddress
       });
 
       const { qty, sizeSummary, finalTotalUsd, orderTitle } = getCheckoutTotals();
@@ -3934,6 +3990,19 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
     if (!res.ok) {
       resultsBox.innerHTML = `<div style="color:#fca5a5;font-size:0.85rem;">${data.error || "Could not verify order."}</div>`;
     } else {
+      const latestOrder = data.orders[0];
+      if (latestOrder) {
+        const syncedProfile = {
+          name: latestOrder.customer_name || customerName,
+          phone: customerPhone,
+          email: customerEmail,
+          county: latestOrder.county || "Kisumu",
+          city: latestOrder.city || "",
+          address: latestOrder.shipping_address || ""
+        };
+        applyBuyerProfileToFields(syncedProfile);
+        persistBuyerProfile(syncedProfile);
+      }
       resultsBox.innerHTML = data.orders.map(o => {
         const st = String(o.fulfillment_status || "Confirmed");
         if (st.includes("Delivered")) {
