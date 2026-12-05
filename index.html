@@ -3160,49 +3160,57 @@ function setCurrency(curr) {
       return "All Drops";
     }
 
-  async function loadProducts() {
-  try {
-    const prefProd = window.__WADER_PREFETCH__?.products;
-    const prefCat = window.__WADER_PREFETCH__?.categories;
-    if (window.__WADER_PREFETCH__) {
-      window.__WADER_PREFETCH__.products = null;
-      window.__WADER_PREFETCH__.categories = null;
-    }
-    const [data, cData] = prefProd
-      ? await Promise.all([prefProd, prefCat])
-      : await Promise.all([
-          fetch(`${BACKEND_URL}/api/products?limit=250&t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null),
-          fetch(`${BACKEND_URL}/api/categories?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]);
-    if (!data) throw new Error("Server error");
-    ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
-    window.ALL_PRODUCTS = ALL_PRODUCTS;
-    if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
+  let __productLoadRetries = 0;
 
-    if (ALL_PRODUCTS.length > 0 && WADER_BAG.length > 0) {
-      let bagChanged = false;
-      WADER_BAG = WADER_BAG.filter(b => {
-        const live = ALL_PRODUCTS.find(p => Number(p.id) === Number(b.id));
-        if (!live || Number(live.stock_quantity ?? 7) <= 0) {
-          bagChanged = true;
-          return false;
-        }
-        if (Number(b.price_usd) !== Number(live.price_usd)) {
-          b.price_usd = Number(live.price_usd);
-          bagChanged = true;
-        }
-        return true;
-      });
-      if (bagChanged) saveBagState();
+  async function loadProducts() {
+    try {
+      const prefProd = window.__WADER_PREFETCH__?.products;
+      const prefCat = window.__WADER_PREFETCH__?.categories;
+      if (window.__WADER_PREFETCH__) {
+        window.__WADER_PREFETCH__.products = null;
+        window.__WADER_PREFETCH__.categories = null;
+      }
+      const [data, cData] = prefProd
+        ? await Promise.all([prefProd, prefCat])
+        : await Promise.all([
+            fetch(`${BACKEND_URL}/api/products?limit=250&t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+            fetch(`${BACKEND_URL}/api/categories?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+          ]);
+      if (!data) throw new Error("Server waking up");
+      __productLoadRetries = 0;
+      ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
+      window.ALL_PRODUCTS = ALL_PRODUCTS;
+      if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
+
+      if (ALL_PRODUCTS.length > 0 && WADER_BAG.length > 0) {
+        let bagChanged = false;
+        WADER_BAG = WADER_BAG.filter(b => {
+          const live = ALL_PRODUCTS.find(p => Number(p.id) === Number(b.id));
+          if (!live || Number(live.stock_quantity ?? 7) <= 0) {
+            bagChanged = true;
+            return false;
+          }
+          if (Number(b.price_usd) !== Number(live.price_usd)) {
+            b.price_usd = Number(live.price_usd);
+            bagChanged = true;
+          }
+          return true;
+        });
+        if (bagChanged) saveBagState();
+      }
+    } catch (err) {
+      ALL_PRODUCTS = [];
+      if (__productLoadRetries < 2) {
+        __productLoadRetries += 1;
+        setTimeout(() => loadProducts(), 3500);
+        return;
+      }
     }
-  } catch (err) {
-    ALL_PRODUCTS = [];
-  }
     renderCategoryPills();
     renderSellerPills();
     renderProducts();
-  if (typeof loadRatings === "function") loadRatings();
-}
+    if (typeof loadRatings === "function") loadRatings();
+  }
 
   // Automatically sync when you switch back from /admin tab to the storefront
   document.addEventListener("visibilitychange", () => {
@@ -4094,7 +4102,7 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
                 <span style="font-size:0.75rem; color:#7dd3fc;">Dispatch: <strong>${escapeHTML(rawTrk)}</strong></span>
                 <div style="display:flex; gap:5px;">
                   <button type="button" data-ref="${escapeHTML(cleanWaybill)}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#e0f2fe; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Copy</button>
-                  ${isCourierCode ? `<a href="https://track123.com{encodeURIComponent(cleanWaybill)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>` : ""}
+                  ${isCourierCode ? `<a href="https://www.track123.com/track?trackNos=${encodeURIComponent(cleanWaybill)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>` : ""}
                 </div>
               </div>
             `;
