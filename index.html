@@ -3787,8 +3787,33 @@ function updatePaymentEligibility() {
 
     function refreshCheckoutSummary() {
       if (!activeProduct) return;
-      const { qty, sizeSummary, county, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree } = getCheckoutTotals();
+      const {
+        qty, sizeSummary, county, discountedOfficialUsd, hasOfficial,
+        actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
+        pickupMode, finalTotalUsd, qualifiesFree
+      } = getCheckoutTotals();
       const cityVal = (document.getElementById("cust-city")?.value || "").trim();
+
+      const regBox = document.getElementById("regional-warning-box");
+      const regText = document.getElementById("regional-warning-text");
+      const pickupLbl = document.getElementById("cust-pickup-label");
+      const hasAnyRegionalItem = isCartCheckoutMode
+        ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
+        : Number(activeProduct?.regional_only || 0) === 1;
+
+      if (regBox && regText) {
+        if (hasAnyRegionalItem && (regionalSurchargeUsd > 0 || pickupMode === "pickup")) {
+          regBox.style.display = "block";
+          if (pickupLbl) {
+            pickupLbl.textContent = `I'll collect at ${surchargeOrigin || "Seller's"} Hub / Stage instead (Waives regional transport fee)`;
+          }
+          regText.innerHTML = pickupMode === "pickup"
+            ? `📍 <strong>Hub / Stage Pickup Selected:</strong> Regional courier surcharge waived! Collect directly in <strong>${escapeHTML(surchargeOrigin || "Seller's City")}</strong>.`
+            : `⚠️ <strong>Out-of-Region Transit:</strong> This drop is stocked in <strong>${escapeHTML(surchargeOrigin)}</strong>. Delivering <strong>${qty} unit(s)</strong> to <strong>${escapeHTML(cityVal || county)}</strong> (~${maxKm} km) adds <strong>+${formatPrice(regionalSurchargeUsd)}</strong> <em>(+50% multi-unit courier scaling)</em>.`;
+        } else {
+          regBox.style.display = "none";
+        }
+      }
       const sameDay = isSameDayEligible(activeProduct, county, cityVal);
       const isPreOrder = isPreOrderDrop(activeProduct);
       const banner = document.getElementById("delivery-banner");
@@ -3809,14 +3834,18 @@ function updatePaymentEligibility() {
           banner.style.background = "rgba(16,185,129,0.18)";
           banner.style.borderColor = "#10b981";
           banner.innerHTML = `${speedPrefix}<strong>FREE Delivery Unlocked!</strong> (${formatPrice(rebateUsd)} baked-in shipping removed for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`;
+         } else if (!hasOfficial) {
+          banner.style.background = "rgba(16,185,129,0.10)";
+          banner.style.borderColor = "rgba(16,185,129,0.35)";
+          banner.innerHTML = `${speedPrefix}🏪 <strong>Partner Spot Drop</strong> — Free delivery applies exclusively to Official @king_wader drops.`;
         } else {
-          const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedSubtotalUsd).toFixed(2);
+          const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedOfficialUsd).toFixed(2);
           const distNote = rebateUsd > 0
             ? `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (saved <strong>${formatPrice(rebateUsd)}</strong>)`
             : `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (included)`;
           banner.style.background = "rgba(16,185,129,0.10)";
           banner.style.borderColor = "rgba(16,185,129,0.35)";
-          banner.innerHTML = `${speedPrefix}${distNote} • Add <strong>${formatPrice(remainingUsd)}</strong> more for <strong>100% FREE Delivery</strong>`;
+          banner.innerHTML = `${speedPrefix}${distNote} • Add <strong>${formatPrice(remainingUsd)}</strong> more in Official drops for <strong>100% FREE Delivery</strong>`;
         }
       }
 
