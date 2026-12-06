@@ -2871,7 +2871,7 @@ function setCurrency(curr) {
       const tree = buildDepartmentTree();
       const depts = Array.from(tree.keys());
       const lock18Pill = isAgeVerified
-        ? `<button type="button" class="filter-btn adult-dept" onclick="lockAdultSection()">🔒 Lock 18+</button>`
+        ? `<button type="button" class="filter-btn adult-dept" style="display:inline-flex;align-items:center;gap:5px;" onclick="lockAdultSection()">${SVG_LOCK_SM} Lock 18+</button>`
         : "";
 
       rail.innerHTML = [
@@ -2997,7 +2997,7 @@ function setCurrency(curr) {
       const pills = [
         `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Spots:</span>`,
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Spots</button>`,
-        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter()">📍 Near Me (${escapeHTML(document.getElementById('cust-county')?.value || 'Kisumu')})</button>`,
+        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter()">${SVG_PIN_SM} Near Me (${escapeHTML(document.getElementById('cust-county')?.value || 'Kisumu')})</button>`,
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
         ...partnerShops.map(shop => {
           const safeAttr = escapeHTML(shop).replace(/'/g, "\\'");
@@ -3419,16 +3419,16 @@ function setCurrency(curr) {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           Price Locked
         </span>
-        ${item.isAdultItem ? `<span class="discreet-badge">🔒 18+ • Discreet Unbranded Packaging</span>` : ""}
-        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` • 📍 ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
+        ${item.isAdultItem ? `<span class="discreet-badge">${SVG_LOCK_SM} 18+ • Discreet Unbranded Packaging</span>` : ""}
+        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
         ${Number(item.regional_only || 0) === 1 ? (() => {
           const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
           const bCity = document.getElementById("cust-city")?.value || "";
           const est = calcItemRegionalSurchargeUsd(item, 1, bCounty, bCity, "delivery");
           return est.feeUsd > 0
-            ? `<div style="font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">📍 ${escapeHTML(est.origin)} Only • +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
-            : `<div style="font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">📍 Local Drop (${escapeHTML(est.origin)}) • Zero Regional Fee</div>`;
-        })() : (!item.seller_shop_name ? `<div style="font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">👑 Official Store • Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
+            ? `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} ${escapeHTML(est.origin)} Only &bull; +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
+            : `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} Local Drop (${escapeHTML(est.origin)}) &bull; Zero Regional Fee</div>`;
+        })() : (!item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">${SVG_CROWN_SM} Official Store &bull; Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
 
@@ -3807,9 +3807,10 @@ function updatePaymentEligibility() {
           if (pickupLbl) {
             pickupLbl.textContent = `I'll collect at ${surchargeOrigin || "Seller's"} Hub / Stage instead (Waives regional transport fee)`;
           }
+          const svgWarnAmber = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(252,211,77,0.75));"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
           regText.innerHTML = pickupMode === "pickup"
-            ? `📍 <strong>Hub / Stage Pickup Selected:</strong> Regional courier surcharge waived! Collect directly in <strong>${escapeHTML(surchargeOrigin || "Seller's City")}</strong>.`
-            : `⚠️ <strong>Out-of-Region Transit:</strong> This drop is stocked in <strong>${escapeHTML(surchargeOrigin)}</strong>. Delivering <strong>${qty} unit(s)</strong> to <strong>${escapeHTML(cityVal || county)}</strong> (~${maxKm} km) adds <strong>+${formatPrice(regionalSurchargeUsd)}</strong> <em>(+50% multi-unit courier scaling)</em>.`;
+            ? `${SVG_PIN_SM} <strong>Hub / Stage Pickup Selected:</strong> Regional courier surcharge waived! Collect directly in <strong>${escapeHTML(surchargeOrigin || "Seller's City")}</strong>.`
+            : `${svgWarnAmber} <strong>Out-of-Region Transit:</strong> This drop is stocked in <strong>${escapeHTML(surchargeOrigin)}</strong>. Delivering <strong>${qty} unit(s)</strong> to <strong>${escapeHTML(cityVal || county)}</strong> (~${maxKm} km) adds <strong>+${formatPrice(regionalSurchargeUsd)}</strong> <em>(+50% multi-unit courier scaling)</em>.`;
         } else {
           regBox.style.display = "none";
         }
@@ -3837,7 +3838,7 @@ function updatePaymentEligibility() {
          } else if (!hasOfficial) {
           banner.style.background = "rgba(16,185,129,0.10)";
           banner.style.borderColor = "rgba(16,185,129,0.35)";
-          banner.innerHTML = `${speedPrefix}🏪 <strong>Partner Spot Drop</strong> — Free delivery applies exclusively to Official @king_wader drops.`;
+          banner.innerHTML = `${speedPrefix}${SVG_SHOP_SM} <strong>Partner Spot Drop</strong> — Free delivery applies exclusively to Official @king_wader drops.`;
         } else {
           const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedOfficialUsd).toFixed(2);
           const distNote = rebateUsd > 0
@@ -4272,6 +4273,8 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
         const badgeColor = isCancelled ? "#fca5a5" : "#7ef9d0";
 
         const safeRef = escapeHTML(o.reference);
+        const safePin = escapeHTML(orderPin);
+        const isHandoverPending = st.includes("Seller Handover");
         return `
           <div style="background:#07130d; border:1px solid var(--border); border-radius:12px; padding:12px; font-size:0.82rem;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -4281,6 +4284,17 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
               </div>
               <span style="background:${badgeBg}; color:${badgeColor}; padding:2px 8px; border-radius:999px; font-weight:800; font-size:0.72rem;">${escapeHTML(st)}</span>
             </div>
+
+            ${!isCancelled && !st.includes("Delivered") ? `
+              <div style="margin:6px 0 8px; padding:7px 10px; border-radius:9px; background:radial-gradient(ellipse at 50% 0%, rgba(15, 56, 34, 0.85) 0%, rgba(4, 17, 10, 0.95) 90%); border:1px solid ${isHandoverPending ? "#25e080" : "rgba(37, 224, 128, 0.35)"}; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="display:inline-flex; align-items:center; gap:6px; font-size:0.76rem; color:#bbf7d0;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.8));flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Handover Secret PIN: <strong style="color:#7ef9d0; letter-spacing:0.08em; font-size:0.84rem;">${safePin}</strong>
+                </span>
+                <button type="button" data-ref="${safePin}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(24,178,103,0.18); border:1px solid #25e080; color:#7ef9d0; border-radius:6px; padding:2px 8px; font-size:0.7rem; font-weight:800; cursor:pointer;">Copy PIN</button>
+              </div>
+            ` : ""}
+
             <div style="color:var(--text-main); font-weight:700; margin-bottom:3px;">${escapeHTML(o.product_title)} (${escapeHTML(o.size)}) &bull; ${escapeHTML(formatPrice(o.amount_usd))}</div>
             ${o.tracking_number ? (() => {
               const rawTrk = String(o.tracking_number || "").trim();
@@ -4681,9 +4695,10 @@ loadRatings();
       ? `<div style="display:inline-block; margin-bottom:6px; padding:2px 8px; border-radius:999px; background:rgba(37,224,128,0.12); border:1px solid rgba(37,224,128,0.35); color:#7ef9d0; font-size:11px; font-weight:700;">Re: ${escapeHTML(c.product_title + taggedShopSuffix)}</div>`
       : "";
 
+    const SHOP_REPLY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(37,224,128,0.75));"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`;
     const sellerReplyHTML = c.seller_reply
       ? `<div style="margin:0 0 10px 10px; padding:8px 11px; border-radius:8px; background:rgba(24,178,103,0.1); border-left:3px solid #25e080;">
-          <div style="font-size:11px; font-weight:800; color:#7ef9d0; margin-bottom:2px;">🏪 ${escapeHTML(c.seller_reply_by || "Partner Spot")} &bull; Official Seller Reply</div>
+          <div style="display:flex; align-items:center; gap:5px; font-size:11px; font-weight:800; color:#7ef9d0; margin-bottom:2px;">${SHOP_REPLY_SVG} ${escapeHTML(c.seller_reply_by || "Partner Spot")} &bull; Official Seller Reply</div>
           <div style="font-size:12.5px; color:#e8f5ee; line-height:1.4;">${escapeHTML(c.seller_reply)}</div>
         </div>`
       : "";
