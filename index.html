@@ -2952,6 +2952,12 @@ function setCurrency(curr) {
       renderSellerPills();
       renderProducts();
     }
+    
+    function toggleMyCityFilter() {
+      onlyMyCityFilter = !onlyMyCityFilter;
+      renderSellerPills();
+      renderProducts();
+    }
 
     function renderSellerPills() {
       const wrap = document.getElementById("seller-spot-pills");
@@ -2974,12 +2980,13 @@ function setCurrency(curr) {
 
       if (activeSellerShop !== "all" && activeSellerShop !== "official" && !partnerShops.includes(activeSellerShop)) {
         activeSellerShop = "all";
-      }
+  }
 
       wrap.style.display = "flex";
       const pills = [
         `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Spots:</span>`,
-        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" ? "active" : ""}" onclick="setSellerShopFilter('all')">All Spots</button>`,
+        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Spots</button>`,
+        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter()">📍 Near Me (${escapeHTML(document.getElementById('cust-county')?.value || 'Kisumu')})</button>`,
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
         ...partnerShops.map(shop => {
           const safeAttr = escapeHTML(shop).replace(/'/g, "\\'");
@@ -3334,7 +3341,10 @@ function setCurrency(curr) {
         (item.seller_location || "").toLowerCase().includes(query) ||
         `#${item.dropNumber}`.includes(query) ||
         item.dropNumber === query;
-      return matchesDept && matchesSub && matchesSeller && matchesQuery;
+      const buyerLoc = `${document.getElementById("cust-city")?.value || ""} ${document.getElementById("cust-county")?.value || "Kisumu"}`.toLowerCase();
+      const itemOrigin = getProductOriginRegion(item).toLowerCase();
+      const matchesCity = !onlyMyCityFilter || (itemOrigin && (buyerLoc.includes(itemOrigin) || itemOrigin.includes(buyerLoc.trim())));      
+      return matchesDept && matchesSub && matchesSeller && matchesCity && matchesQuery;
     });
       if (filtered.length === 0) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted);">No drops match that filter yet. Check back soon or tap <strong>All Drops</strong>.</div>`;
@@ -3400,6 +3410,14 @@ function setCurrency(curr) {
         </span>
         ${item.isAdultItem ? `<span class="discreet-badge">🔒 18+ • Discreet Unbranded Packaging</span>` : ""}
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` • 📍 ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
+        ${Number(item.regional_only || 0) === 1 ? (() => {
+          const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
+          const bCity = document.getElementById("cust-city")?.value || "";
+          const est = calcItemRegionalSurchargeUsd(item, 1, bCounty, bCity, "delivery");
+          return est.feeUsd > 0
+            ? `<div style="font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">📍 ${escapeHTML(est.origin)} Only • +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
+            : `<div style="font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">📍 Local Drop (${escapeHTML(est.origin)}) • Zero Regional Fee</div>`;
+        })() : (!item.seller_shop_name ? `<div style="font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">👑 Official Store • Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
 
