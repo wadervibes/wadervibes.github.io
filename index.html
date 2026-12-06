@@ -3872,7 +3872,9 @@ function updatePaymentEligibility() {
         if (commentNameEl && !commentNameEl.value) commentNameEl.value = saved.name;
       }
       if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
+      if (saved.whatsapp && document.getElementById("cust-whatsapp")) document.getElementById("cust-whatsapp").value = saved.whatsapp;
       if (saved.email) document.getElementById("cust-email").value = saved.email;
+      if (saved.id_num && document.getElementById("cust-id-num")) document.getElementById("cust-id-num").value = saved.id_num;
       if (saved.city) document.getElementById("cust-city").value = saved.city;
       if (saved.address) document.getElementById("cust-address").value = saved.address;
       if (saved.county) {
@@ -3912,7 +3914,7 @@ function updatePaymentEligibility() {
         localStorage.removeItem("wader_delivered_refs");
       } catch (e) {}
 
-      ["cust-name", "cust-phone", "cust-email", "cust-pin", "cust-city", "cust-address",
+      ["cust-name", "cust-phone", "cust-whatsapp", "cust-email", "cust-id-num", "cust-pin", "cust-city", "cust-address",
        "track-name", "track-phone", "track-email", "track-pin", "sync-identifier", "sync-pin"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -4112,7 +4114,10 @@ function updatePaymentEligibility() {
           items: orderItems,
           customer_name: customerName,
           customer_phone: customerPhone,
+          whatsapp_phone: whatsappPhone,
           customer_email: safeEmail,
+          buyer_id_number: buyerIdNumber,
+          pickup_mode: pickupMode,
           shipping_address: shippingAddress,
           city: city,
           county: county,
