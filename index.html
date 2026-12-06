@@ -2400,6 +2400,10 @@
           tag: item.tag || "",
           seller_id: item.seller_id || null,
           seller_shop_name: item.seller_shop_name || "",
+          seller_location: item.seller_location || "",
+          regional_only: Number(item.regional_only || 0),
+          regional_fee_usd: Number(item.regional_fee_usd || 0),
+          home_region: item.home_region || "",
           qty: 1
         });
       }
