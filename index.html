@@ -2491,11 +2491,13 @@
       isCartCheckoutMode = true;
       activeProduct = WADER_BAG[0];
       appliedPromo = null;
+      const pickupCb = document.getElementById("cust-pickup-toggle");
+      if (pickupCb) pickupCb.checked = false;
       const promoIn = document.getElementById("cust-promo");
       const promoMsg = document.getElementById("promo-status-msg");
       if (promoIn) promoIn.value = "";
       if (promoMsg) promoMsg.style.display = "none";
-
+    
       document.getElementById("color-picker-wrap").style.display = "none";
       const totalQty = WADER_BAG.reduce((s, x) => s + x.qty, 0);
       document.getElementById("modal-item-title").textContent = `Bag Checkout (${WADER_BAG.length} ${WADER_BAG.length === 1 ? "Drop" : "Drops"})`;
@@ -3502,6 +3504,8 @@ function setCurrency(curr) {
       const variants = normalizeColorVariants(item);
       const chosen = cardSelectedColors[item.id] || variants[0] || null;
       appliedPromo = null;
+      const pickupCb = document.getElementById("cust-pickup-toggle");
+      if (pickupCb) pickupCb.checked = false;
       const promoIn = document.getElementById("cust-promo");
       const promoMsg = document.getElementById("promo-status-msg");
       if (promoIn) promoIn.value = "";
