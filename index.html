@@ -2035,6 +2035,13 @@
           </div>
           <div id="multi-size-list" style="display:flex; flex-direction:column; gap:6px; max-height:165px; overflow-y:auto;"></div>
         </div>
+        <div id="regional-warning-box" style="display:none; font-size:0.8rem; padding:10px 12px; border-radius:10px; margin-bottom:10px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.5); color:#fde68a; line-height:1.45;">
+          <div id="regional-warning-text"></div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-weight:800; color:#7ef9d0; cursor:pointer;">
+            <input type="checkbox" id="cust-pickup-toggle" style="width:auto; margin:0; accent-color:#18b267;" onchange="refreshCheckoutSummary(); updatePaymentEligibility();" />
+            <span id="cust-pickup-label">I'll collect at Seller's Hub / Stage instead (Waives regional transport fee)</span>
+          </label>
+        </div>        
         <div id="delivery-banner" style="font-size:0.8rem; padding:8px 12px; border-radius:8px; margin-bottom:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#bbf7d0;"></div>
 
         <!-- Cross-Device Saved Profile Sync & Shared Device Clear -->
@@ -2671,6 +2678,74 @@ function setCurrency(curr) {
     let activeDepartment = "all";
     let activeSubCategory = "all";
     let activeSellerShop = "all";
+    let onlyMyCityFilter = false;
+
+    const KENYA_COUNTY_COORDS = {
+      "mombasa": [-4.0435, 39.6682], "kwale": [-4.1816, 39.4606], "kilifi": [-3.5107, 39.9093],
+      "tana river": [-1.5245, 40.0334], "lamu": [-2.2696, 40.9006], "taita-taveta": [-3.3161, 38.4850],
+      "garissa": [-0.4532, 39.6461], "wajir": [1.7471, 40.0573], "mandera": [3.9373, 41.8569],
+      "marsabit": [2.3347, 37.9909], "isiolo": [0.3546, 37.5822], "meru": [0.0515, 37.6456],
+      "tharaka-nithi": [-0.3072, 37.8879], "embu": [-0.5388, 37.4596], "kitui": [-1.3670, 38.0106],
+      "machakos": [-1.5177, 37.2634], "makueni": [-1.8039, 37.6240], "nyandarua": [-0.1804, 36.5230],
+      "nyeri": [-0.4197, 36.9511], "kirinyaga": [-0.5000, 37.2833], "murang'a": [-0.7839, 37.0400],
+      "kiambu": [-1.1714, 36.8356], "thika": [-1.0388, 37.0834], "ruiru": [-1.1458, 36.9615],
+      "turkana": [3.1166, 35.5966], "west pokot": [1.6210, 35.1119], "samburu": [1.2155, 36.9541],
+      "trans nzoia": [1.0187, 35.0023], "uasin gishu": [0.5143, 35.2698], "eldoret": [0.5143, 35.2698],
+      "elgeyo-marakwet": [0.8022, 35.4782], "nandi": [0.1836, 35.1269], "baringo": [0.4667, 35.9667],
+      "laikipia": [0.3606, 36.7819], "nakuru": [-0.3031, 36.0800], "narok": [-1.0875, 35.8771],
+      "kajiado": [-1.8524, 36.7768], "kericho": [-0.3689, 35.2863], "bomet": [-0.7813, 35.3416],
+      "kakamega": [0.2827, 34.7519], "vihiga": [0.0768, 34.7223], "bungoma": [0.5635, 34.5606],
+      "busia": [0.4608, 34.1115], "siaya": [0.0612, 34.2881], "kisumu": [-0.1022, 34.7617],
+      "homa bay": [-0.5273, 34.4571], "migori": [-1.0634, 34.4731], "kisii": [-0.6817, 34.7667],
+      "nyamira": [-0.5633, 34.9358], "nairobi": [-1.2921, 36.8219]
+    };
+
+    function resolveKeCoords(locStr) {
+      const low = String(locStr || "").trim().toLowerCase();
+      if (!low) return null;
+      for (const [k, coords] of Object.entries(KENYA_COUNTY_COORDS)) {
+        if (low.includes(k)) return coords;
+      }
+      return null;
+    }
+
+    function haversineKm(locA, locB) {
+      const c1 = resolveKeCoords(locA);
+      const c2 = resolveKeCoords(locB);
+      if (!c1 || !c2) return 180.0;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(c2[0] - c1[0]);
+      const dLon = toRad(c2[1] - c1[1]);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon / 2) ** 2;
+      return Math.round(6371.0 * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
+    }
+
+    function getProductOriginRegion(product) {
+      if (!product) return "";
+      const explicit = String(product.home_region || product.seller_location || "").trim();
+      if (explicit) return explicit;
+      const tag = String(product.tag || "");
+      if (tag.toLowerCase().includes("hub")) return tag.split(/hub/i)[0].replace(/•/g, "").trim();
+      if (tag.includes("(") && tag.includes(")")) return tag.split("(")[1].split(")")[0].trim();
+      return "";
+    }
+
+    function calcItemRegionalSurchargeUsd(product, qty, buyerCounty, buyerCity, pickupMode = "delivery") {
+      if (String(pickupMode).toLowerCase() === "pickup") return { feeUsd: 0, km: 0, origin: getProductOriginRegion(product) };
+      if (Number(product?.regional_only || 0) !== 1) return { feeUsd: 0, km: 0, origin: getProductOriginRegion(product) };
+      const baseFee = Number(product?.regional_fee_usd || 0);
+      const origin = getProductOriginRegion(product);
+      const dest = `${buyerCity || ""} ${buyerCounty || ""}`.trim();
+      if (baseFee <= 0 || !origin || !dest) return { feeUsd: 0, km: 0, origin };
+      if (origin.toLowerCase().includes(dest.toLowerCase()) || dest.toLowerCase().includes(origin.toLowerCase())) {
+        return { feeUsd: 0, km: 0, origin };
+      }
+      const km = haversineKm(origin, dest);
+      if (km <= 25.0) return { feeUsd: 0, km, origin };
+      const distMult = Math.min(1.75, Math.max(0.85, 0.85 + ((km - 25.0) / 635.0) * 0.90));
+      const qtyMult = 1.0 + 0.50 * Math.max(0, Number(qty || 1) - 1);
+      return { feeUsd: +(baseFee * distMult * qtyMult).toFixed(2), km, origin };
+    }
     let activeProduct = null;
     let isAgeVerified = false;
     let pendingAgeAction = null;
