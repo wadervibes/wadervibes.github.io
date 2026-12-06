@@ -2844,6 +2844,15 @@ function setCurrency(curr) {
         requireAgeGate(() => selectDepartment(deptName));
         return;
       }
+      const banner = document.getElementById("shared-drop-banner");
+      if (banner && banner.style.display !== "none") {
+        const searchIn = document.getElementById("search-input");
+        if (searchIn) searchIn.value = "";
+        banner.style.display = "none";
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
       if (activeDepartment === deptName && deptName !== "all") {
         activeDepartment = "all";
         activeSubCategory = "all";
@@ -3360,7 +3369,10 @@ function setCurrency(curr) {
       return matchesDept && matchesSub && matchesSeller && matchesCity && matchesQuery;
     });
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted);">No drops match that filter yet. Check back soon or tap <strong>All Drops</strong>.</div>`;
+        const searchedAdult = !isAgeVerified && isAdultFlag(query);
+        grid.innerHTML = searchedAdult
+          ? `<div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted);">18+ items are hidden until age verification.<br><button type="button" class="filter-btn adult-dept" style="margin-top:12px;" onclick="requireAgeGate(() => renderProducts())">Verify 18+ Age to View</button></div>`
+          : `<div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted);">No drops match that filter yet. Check back soon or tap <strong>All Drops</strong>.</div>`;
         return;
       }
 
