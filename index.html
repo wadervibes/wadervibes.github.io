@@ -3987,16 +3987,27 @@ function updatePaymentEligibility() {
 
       const customerName = document.getElementById("cust-name").value.trim();
       const customerPhone = document.getElementById("cust-phone").value.trim();
+      const whatsappPhone = (document.getElementById("cust-whatsapp")?.value || "").trim() || customerPhone;
       const customerEmail = document.getElementById("cust-email").value.trim();
+      const buyerIdNumber = (document.getElementById("cust-id-num")?.value || "").trim();
+      const pickupMode = document.getElementById("cust-pickup-toggle")?.checked ? "pickup" : "delivery";
       const orderPin = document.getElementById("cust-pin").value.trim();
       const shippingAddress = document.getElementById("cust-address").value.trim();
       const city = document.getElementById("cust-city").value.trim();
       const county = document.getElementById("cust-county").value;
 
+      if (_hasPartnerSellerInCheckout() && pickupMode !== "pickup" && buyerIdNumber.length < 5) {
+        showWaderToast("Enter your National ID / Passport # so the courier can release your parcel.", true);
+        document.getElementById("cust-id-num")?.focus();
+        return;
+      }
+
       persistBuyerProfile({
         name: customerName,
         phone: customerPhone,
+        whatsapp: whatsappPhone,
         email: customerEmail,
+        id_num: buyerIdNumber,
         county: county,
         city: city,
         address: shippingAddress
