@@ -2445,7 +2445,18 @@
       const subtotalUsd = WADER_BAG.reduce((sum, x) => sum + (x.price_usd * x.qty), 0);
       if (subEl) subEl.textContent = formatPrice(subtotalUsd);
 
-      listEl.innerHTML = WADER_BAG.map((x, idx) => `
+      const officialSubUsd = WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + (x.price_usd * x.qty), 0);
+      const hubs = Array.from(new Set(WADER_BAG.map(x => getProductOriginRegion(x) || "Nationwide Hub")));
+      const freeBarHtml = officialSubUsd >= FREE_DELIVERY_THRESHOLD_USD
+        ? `<div style="padding:7px 10px; border-radius:9px; background:rgba(16,185,129,0.16); border:1px solid #25e080; color:#7ef9d0; font-size:0.75rem; font-weight:800;">👑 Official @king_wader FREE Delivery Unlocked!</div>`
+        : officialSubUsd > 0
+          ? `<div style="padding:7px 10px; border-radius:9px; background:rgba(24,178,103,0.1); border:1px solid rgba(37,224,128,0.3); color:#bbf7d0; font-size:0.74rem;">Add <strong>${formatPrice(FREE_DELIVERY_THRESHOLD_USD - officialSubUsd)}</strong> more in <strong>Official @king_wader</strong> drops for FREE delivery on official items.</div>`
+          : `<div style="padding:7px 10px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-muted); font-size:0.73rem;">🏪 Partner Spot items — Free delivery applies exclusively to Official @king_wader drops.</div>`;
+      const hubNoteHtml = hubs.length > 1
+        ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); color:#fde68a; font-size:0.73rem;">📍 Multi-Hub Bag (${hubs.map(escapeHTML).join(" + ")}) — items dispatch from separate origins.</div>`
+        : "";
+
+      listEl.innerHTML = freeBarHtml + hubNoteHtml + WADER_BAG.map((x, idx) => `
         <div class="cart-row">
           ${sanitizeHttpUrl(x.image_url) ? `<img src="${escapeHTML(sanitizeHttpUrl(x.image_url))}" alt="${escapeHTML(x.title)}" />` : ""}
           <div style="flex:1; min-width:0;">
@@ -3652,6 +3663,8 @@ function updatePaymentEligibility() {
     function getCheckoutTotals() {
       const countyEl = document.getElementById("cust-county");
       const county = countyEl ? countyEl.value : "Kisumu";
+      const city = (document.getElementById("cust-city")?.value || "").trim();
+      const pickupMode = document.getElementById("cust-pickup-toggle")?.checked ? "pickup" : "delivery";
 
       const qty = isCartCheckoutMode
         ? WADER_BAG.reduce((s, x) => s + x.qty, 0)
@@ -3660,6 +3673,10 @@ function updatePaymentEligibility() {
       const rawSubtotalUsd = isCartCheckoutMode
         ? +WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
         : +(Number(activeProduct.price_usd || activeProduct.price || 0) * qty).toFixed(2);
+
+      const officialSubtotalUsd = isCartCheckoutMode
+        ? +WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
+        : (!activeProduct.seller_id ? rawSubtotalUsd : 0);
 
       const sizeSummary = isCartCheckoutMode
         ? WADER_BAG.map(x => `${x.qty}x ${x.title} [${x.size}${x.color ? `/${x.color}` : ""}]`).join(" + ")
@@ -3677,19 +3694,44 @@ function updatePaymentEligibility() {
       }
 
       const discountedSubtotalUsd = +Math.max(0, rawSubtotalUsd - discountUsd).toFixed(2);
-      const qualifiesFree = discountedSubtotalUsd >= FREE_DELIVERY_THRESHOLD_USD;
+      const officialRatio = rawSubtotalUsd > 0 ? (officialSubtotalUsd / rawSubtotalUsd) : 0;
+      const discountedOfficialUsd = +(discountedSubtotalUsd * officialRatio).toFixed(2);
+      const hasOfficial = officialSubtotalUsd > 0;
+
+      const qualifiesFree = hasOfficial && discountedOfficialUsd >= FREE_DELIVERY_THRESHOLD_USD;
       const actualDeliveryUsd = getDistanceDeliveryUsd(county);
 
-      const rebateUsd = qualifiesFree
-        ? BASE_BAKED_DELIVERY_USD
-        : (discountedSubtotalUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
+      const rebateUsd = !hasOfficial
+        ? 0
+        : qualifiesFree
+          ? BASE_BAKED_DELIVERY_USD
+          : (discountedOfficialUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
+
+      let regionalSurchargeUsd = 0;
+      let maxKm = 0;
+      let surchargeOrigin = "";
+      const itemsToMeasure = isCartCheckoutMode
+        ? WADER_BAG.map(x => ({ prod: x, q: x.qty }))
+        : [{ prod: activeProduct, q: qty }];
+
+      itemsToMeasure.forEach(({ prod, q }) => {
+        const res = calcItemRegionalSurchargeUsd(prod, q, county, city, pickupMode);
+        regionalSurchargeUsd = +(regionalSurchargeUsd + res.feeUsd).toFixed(2);
+        if (res.km > maxKm) maxKm = res.km;
+        if (res.origin) surchargeOrigin = res.origin;
+      });
 
       const minFloorUsd = discountedSubtotalUsd === 0
         ? 0.01
         : Math.max(0.50, +(rawSubtotalUsd * 0.10).toFixed(2));
-      const finalTotalUsd = +Math.max(minFloorUsd, discountedSubtotalUsd - rebateUsd).toFixed(2);
+      const finalTotalUsd = +(Math.max(minFloorUsd, discountedSubtotalUsd - rebateUsd) + regionalSurchargeUsd).toFixed(2);
 
-      return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
+      return {
+        qty, sizeSummary, county, city, pickupMode, rawSubtotalUsd, officialSubtotalUsd,
+        discountedOfficialUsd, hasOfficial, discountUsd, discountedSubtotalUsd,
+        actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
+        finalTotalUsd, qualifiesFree, orderTitle
+      };
     }
   
       function _isPartnerSellerItem(product) {
