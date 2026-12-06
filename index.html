@@ -4145,12 +4145,24 @@ function updatePaymentEligibility() {
           order_pin: orderPin,
           rate_lock_token: RATE_LOCK_TOKEN
         },
-        callback: function(response) {
+        callback: async function(response) {
           releaseFrozenViewPrice();
           document.getElementById("checkout-modal").classList.remove("active");
           playKaChingSound();
           if (isCartCheckoutMode) { WADER_BAG = []; saveBagState(); isCartCheckoutMode = false; }
-          showWaderToast(`Payment successful! Reference: ${response.reference}. Your @king_wader order is being prepared for delivery.`);
+          showWaderToast(`Confirming payment ${response.reference}...`);
+          try {
+            const vRes = await fetch(`${BACKEND_URL}/api/orders/verify-paystack`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reference: response.reference })
+            });
+            const vData = await vRes.json().catch(() => ({}));
+            const finalRef = (vRes.ok && vData.reference) ? vData.reference : response.reference;
+            showWaderToast(`Payment successful! Reference: ${finalRef}. Your @king_wader order is being prepared for delivery.`);
+          } catch (e) {
+            showWaderToast(`Payment successful! Reference: ${response.reference}. Your @king_wader order is being prepared for delivery.`);
+          }
           loadProducts();
         },
         onClose: function() {
