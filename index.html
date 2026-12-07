@@ -2856,9 +2856,13 @@ function setCurrency(curr) {
         }
       }
       if (activeDepartment === deptName && deptName !== "all") {
+        if (isAdultFlag(deptName)) isAgeVerified = false;
         activeDepartment = "all";
         activeSubCategory = "all";
       } else {
+        if (isAdultFlag(activeDepartment) && !isAdultFlag(deptName)) {
+          isAgeVerified = false;
+        }
         activeDepartment = deptName;
         activeSubCategory = "all";
       }
@@ -2930,6 +2934,9 @@ function setCurrency(curr) {
       if ((isAdultFlag(deptName) || isAdultFlag(subName)) && !isAgeVerified) {
         requireAgeGate(() => openDeptAndSub(deptName, subName));
         return;
+      }
+      if (isAdultFlag(activeDepartment) && !isAdultFlag(deptName) && !isAdultFlag(subName)) {
+        isAgeVerified = false;
       }
       activeDepartment = deptName;
       activeSubCategory = subName;
