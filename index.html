@@ -2856,42 +2856,78 @@ function setCurrency(curr) {
       return tree;
     }
 
+    function isInsideAdultContext() {
+      return isAdultFlag(activeDepartment) || isAdultFlag(activeSubCategory);
+    }
+
+    function updateAdultVaultBanner() {
+      const banner = document.getElementById("adult-vault-banner");
+      if (!banner) return;
+      banner.style.display = (isAgeVerified && isInsideAdultContext()) ? "block" : "none";
+    }
+
     function requireAgeGate(callback) {
-      if (isAgeVerified) {
+      if (isAgeVerified && isInsideAdultContext()) {
         callback();
         return;
       }
+      isAgeVerified = false;
       pendingAgeAction = callback;
       openNativePicker("age-gate-modal");
+    }
+
+    function declineAgeVerification() {
+      pendingAgeAction = null;
+      isAgeVerified = false;
+      updateAdultVaultBanner();
+      closeNativePicker("age-gate-modal");
     }
 
     function confirmAgeVerification() {
       isAgeVerified = true;
       closeNativePicker("age-gate-modal");
-      showWaderToast("18+ Verified • Discreet packaging enabled.");
+      showWaderToast("18+ Vault Unlocked • Discreet packaging active.");
       if (typeof pendingAgeAction === "function") {
         const fn = pendingAgeAction;
         pendingAgeAction = null;
         fn();
       } else {
+        updateAdultVaultBanner();
+        renderCategoryPills();
         renderProducts();
       }
     }
+
     function lockAdultSection() {
+      const wasUnlocked = isAgeVerified || isInsideAdultContext();
       isAgeVerified = false;
-      if (isAdultFlag(activeDepartment) || isAdultFlag(activeSubCategory)) {
+      pendingAgeAction = null;
+      if (isInsideAdultContext()) {
         activeDepartment = "all";
         activeSubCategory = "all";
       }
+      updateAdultVaultBanner();
       renderCategoryPills();
       renderProducts();
-      showWaderToast("18+ section locked.");
+      if (wasUnlocked) {
+        showWaderToast("18+ Vault Locked.");
+      }
     }
+
     function selectDepartment(deptName) {
-      if (deptName !== "all" && isAdultFlag(deptName) && !isAgeVerified) {
-        requireAgeGate(() => selectDepartment(deptName));
+      const enteringAdult = deptName !== "all" && isAdultFlag(deptName);
+
+      if (enteringAdult && (!isAgeVerified || !isInsideAdultContext())) {
+        requireAgeGate(() => {
+          activeDepartment = deptName;
+          activeSubCategory = "all";
+          updateAdultVaultBanner();
+          renderCategoryPills();
+          renderProducts();
+        });
         return;
       }
+
       const banner = document.getElementById("shared-drop-banner");
       if (banner && banner.style.display !== "none") {
         const searchIn = document.getElementById("search-input");
@@ -2901,27 +2937,43 @@ function setCurrency(curr) {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
       }
+
       if (activeDepartment === deptName && deptName !== "all") {
-        if (isAdultFlag(deptName)) isAgeVerified = false;
+        if (enteringAdult) {
+          lockAdultSection();
+          return;
+        }
         activeDepartment = "all";
         activeSubCategory = "all";
       } else {
-        if (isAdultFlag(activeDepartment) && !isAdultFlag(deptName)) {
+        if (!enteringAdult && isAgeVerified) {
           isAgeVerified = false;
+          showWaderToast("18+ Vault Locked.");
         }
         activeDepartment = deptName;
         activeSubCategory = "all";
       }
+
+      updateAdultVaultBanner();
       renderCategoryPills();
       renderProducts();
     }
 
     function selectSubCategory(subName) {
-      if ((isAdultFlag(activeDepartment) || isAdultFlag(subName)) && !isAgeVerified) {
-        requireAgeGate(() => selectSubCategory(subName));
+      const targetIsAdult = isAdultFlag(activeDepartment) || isAdultFlag(subName);
+
+      if (targetIsAdult && (!isAgeVerified || !isInsideAdultContext())) {
+        requireAgeGate(() => {
+          activeSubCategory = subName;
+          updateAdultVaultBanner();
+          renderCategoryPills();
+          renderProducts();
+        });
         return;
       }
+
       activeSubCategory = (activeSubCategory === subName) ? "all" : subName;
+      updateAdultVaultBanner();
       renderCategoryPills();
       renderProducts();
     }
