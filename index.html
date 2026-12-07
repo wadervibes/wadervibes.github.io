@@ -3014,6 +3014,20 @@
     updatePaymentEligibility();
     refreshCheckoutSummary();
   }
+
+  function openCardSizePicker(productId) {
+    const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
+    if (!item) return;
+    const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
+    const currentVal = document.getElementById(`size-${productId}`)?.value || sizes[0];
+    document.getElementById("card-size-modal-title").textContent = `${item.title} — Size`;
+    document.getElementById("card-size-options-list").innerHTML = sizes.map(s => `
+      <div class="native-option-item ${s === currentVal ? "active" : ""}" onclick="chooseCardSize(${Number(productId)}, '${escapeHTML(s)}')">
+        Size: ${escapeHTML(s)}
+      </div>
+    `).join("");
+    openNativePicker("card-size-modal");
+  }
     
   function chooseCardSize(productId, sizeVal) {
     const input = document.getElementById(`size-${productId}`);
@@ -4492,13 +4506,11 @@ function updatePaymentEligibility() {
       if (saved.city) document.getElementById("cust-city").value = saved.city;
       if (saved.address) document.getElementById("cust-address").value = saved.address;
       if (saved.county) {
-        document.getElementById("cust-county").value = saved.county;
-        const opt = document.querySelector(`#county-options-list .native-option-item[data-val="${saved.county}"]`);
-        if (opt) {
-          document.getElementById("selected-county-label").textContent = opt.textContent.trim();
-          document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
-          opt.classList.add("active");
-        }
+        const verified = verifyKenyaCountyInput(saved.county);
+        const officialName = verified.matches[0]?.name || saved.county;
+        document.getElementById("cust-county").value = officialName;
+        document.getElementById("selected-county-label").textContent = `${officialName} County`;
+      }
       }
       updateClearProfileBtnVisibility();
     }
@@ -4534,13 +4546,8 @@ function updatePaymentEligibility() {
         if (el) el.value = "";
       });
 
-      const defaultCounty = document.querySelector('#county-options-list .native-option-item[data-val="Kisumu"]');
-      if (defaultCounty) {
-        document.getElementById("cust-county").value = "Kisumu";
-        document.getElementById("selected-county-label").textContent = defaultCounty.textContent.trim();
-        document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
-        defaultCounty.classList.add("active");
-      }
+      document.getElementById("cust-county").value = "Kisumu";
+      document.getElementById("selected-county-label").textContent = "Kisumu County";
 
       updateClearProfileBtnVisibility();
       updatePaymentEligibility();
@@ -4592,9 +4599,28 @@ function updatePaymentEligibility() {
 
     hydrateSavedBuyerProfile();
 
-    document.getElementById("cust-city").addEventListener("input", () => {
+    document.getElementById("cust-city").addEventListener("input", (e) => {
+      const typedTown = e.target.value.trim();
+      if (typedTown.length >= 4) {
+        const match = verifyKenyaCountyInput(typedTown);
+        if (match.status === "exact" && match.matches.length === 1) {
+          const detectedCounty = match.matches[0].name;
+          const countyInput = document.getElementById("cust-county");
+          if (countyInput && countyInput.value !== detectedCounty) {
+            countyInput.value = detectedCounty;
+            document.getElementById("selected-county-label").textContent = `${detectedCounty} County`;
+            renderSellerPills();
+            renderProducts();
+          }
+        }
+      }
       updatePaymentEligibility();
       refreshCheckoutSummary();
+    });
+
+    document.getElementById("cust-city").addEventListener("blur", (e) => {
+      const cleaned = e.target.value.trim().replace(/\s+/g, " ");
+      e.target.value = cleaned.replace(/\b\w/g, ch => ch.toUpperCase());
     });
 
       document.getElementById("checkout-form").addEventListener("submit", async (e) => {
