@@ -4179,7 +4179,7 @@ function updatePaymentEligibility() {
         qty, sizeSummary, county, city, pickupMode, rawSubtotalUsd, officialSubtotalUsd,
         discountedOfficialUsd, hasOfficial, discountUsd, discountedSubtotalUsd,
         actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
-        finalTotalUsd, qualifiesFree, orderTitle
+        blockedItems, finalTotalUsd, qualifiesFree, orderTitle
       };
     }
   
@@ -4250,9 +4250,49 @@ function updatePaymentEligibility() {
         ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
         : Number(activeProduct?.regional_only || 0) === 1;
 
+      const {
+        qty, sizeSummary, county, discountedOfficialUsd, hasOfficial,
+        actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
+        blockedItems, pickupMode, finalTotalUsd, qualifiesFree
+      } = getCheckoutTotals();
+      const cityVal = (document.getElementById("cust-city")?.value || "").trim();
+
+      const regBox = document.getElementById("regional-warning-box");
+      const regText = document.getElementById("regional-warning-text");
+      const pickupLbl = document.getElementById("cust-pickup-label");
+      const submitBtn = document.getElementById("submit-order-btn");
+      const hasAnyRegionalItem = isCartCheckoutMode
+        ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
+        : Number(activeProduct?.regional_only || 0) === 1;
+
       if (regBox && regText) {
-        if (hasAnyRegionalItem && (regionalSurchargeUsd > 0 || pickupMode === "pickup")) {
+        if (blockedItems && blockedItems.length > 0) {
+          const bFirst = blockedItems[0];
           regBox.style.display = "block";
+          regBox.style.background = "rgba(225,29,72,0.14)";
+          regBox.style.borderColor = "rgba(251,113,133,0.55)";
+          regBox.style.color = "#fecaca";
+          if (pickupLbl) {
+            pickupLbl.textContent = `I'll collect at ${bFirst.origin} Hub / Stage instead (Unlocks checkout)`;
+          }
+          const removeBagHtml = (isCartCheckoutMode && WADER_BAG.length > 1)
+            ? `<button type="button" onclick="removeBlockedBagItems()" style="margin-top:8px; background:#e11d48; color:#fff; border:none; border-radius:7px; padding:5px 10px; font-size:0.75rem; font-weight:800; cursor:pointer;">Remove Restricted Item(s) from Bag</button>`
+            : "";
+          regText.innerHTML = `${SVG_LOCK_SM} <strong>Delivery Restricted:</strong> <strong>${escapeHTML(bFirst.prod.title)}</strong> is strictly available in <strong>${escapeHTML(bFirst.origin)}</strong> and cannot be couriered to <strong>${escapeHTML(cityVal || county)}</strong>.${removeBagHtml}`;
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = "0.5";
+            submitBtn.textContent = `Restricted to ${bFirst.origin}`;
+          }
+        } else if (hasAnyRegionalItem && (regionalSurchargeUsd > 0 || pickupMode === "pickup")) {
+          regBox.style.display = "block";
+          regBox.style.background = "rgba(251,191,36,0.12)";
+          regBox.style.borderColor = "rgba(251,191,36,0.5)";
+          regBox.style.color = "#fde68a";
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+          }
           if (pickupLbl) {
             pickupLbl.textContent = `I'll collect at ${surchargeOrigin || "Seller's"} Hub / Stage instead (Waives regional transport fee)`;
           }
@@ -4262,6 +4302,10 @@ function updatePaymentEligibility() {
             : `${svgWarnAmber} <strong>Out-of-Region Transit:</strong> This drop is stocked in <strong>${escapeHTML(surchargeOrigin)}</strong>. Delivering <strong>${qty} unit(s)</strong> to <strong>${escapeHTML(cityVal || county)}</strong> (~${maxKm} km) adds <strong>+${formatPrice(regionalSurchargeUsd)}</strong> <em>(+50% multi-unit courier scaling)</em>.`;
         } else {
           regBox.style.display = "none";
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+          }
         }
       }
       const sameDay = isSameDayEligible(activeProduct, county, cityVal);
