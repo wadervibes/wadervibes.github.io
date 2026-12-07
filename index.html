@@ -3391,7 +3391,11 @@ function setCurrency(curr) {
 
   // Automatically sync when you switch back from /admin tab to the storefront
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") loadProducts();
+    if (document.hidden && (isAgeVerified || isInsideAdultContext())) {
+      lockAdultSection();
+    } else if (document.visibilityState === "visible") {
+      loadProducts();
+    }
   });
 
   function renderProducts() {
@@ -4484,14 +4488,15 @@ function clearSharedDropFilter() {
   if (window.history && window.history.replaceState) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
+  isAgeVerified = false;
   activeDepartment = "all";
   activeSubCategory = "all";
   activeSellerShop = "all";
+  updateAdultVaultBanner();
   renderCategoryPills();
   renderSellerPills();
   renderProducts();
 }
-
 const initialDropParam = new URLSearchParams(window.location.search).get("drop");
 if (initialDropParam && initialDropParam.trim()) {
   const cleanDrop = initialDropParam.trim();
