@@ -2316,26 +2316,17 @@
       <div id="track-results" style="margin-top:14px; display:flex; flex-direction:column; gap:10px; max-height:280px; overflow-y:auto;"></div>
     </div>
   </div>
-  <!-- Native County Picker Modal -->
+  <!-- Native 47-County Search & Verification Modal -->
   <div class="modal-backdrop" id="county-picker-modal" onclick="if(event.target===this) closeNativePicker('county-picker-modal')">
-    <div class="modal" style="max-width:380px; max-height:80vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0; color:#bbf7d0;">Select Delivery County</h3>
+    <div class="modal" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:#bbf7d0;">Select Delivery County (47)</h3>
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('county-picker-modal')">✕</button>
       </div>
-      <div id="county-options-list">
-        <div class="native-option-item active" data-val="Kisumu" onclick="selectNativeCounty(this)">Kisumu County</div>
-        <div class="native-option-item" data-val="Nairobi" onclick="selectNativeCounty(this)">Nairobi County</div>
-        <div class="native-option-item" data-val="Mombasa" onclick="selectNativeCounty(this)">Mombasa County</div>
-        <div class="native-option-item" data-val="Nakuru" onclick="selectNativeCounty(this)">Nakuru County</div>
-        <div class="native-option-item" data-val="Uasin Gishu" onclick="selectNativeCounty(this)">Uasin Gishu (Eldoret)</div>
-        <div class="native-option-item" data-val="Kiambu" onclick="selectNativeCounty(this)">Kiambu County (Thika / Ruiru)</div>
-        <div class="native-option-item" data-val="Machakos" onclick="selectNativeCounty(this)">Machakos County</div>
-        <div class="native-option-item" data-val="Kajiado" onclick="selectNativeCounty(this)">Kajiado County</div>
-        <div class="native-option-item" data-val="Kakamega" onclick="selectNativeCounty(this)">Kakamega County</div>
-        <div class="native-option-item" data-val="Kisii" onclick="selectNativeCounty(this)">Kisii County</div>
-        <div class="native-option-item" data-val="Other Kenya County" onclick="selectNativeCounty(this)">Other Kenya County (Nationwide Courier)</div>
-      </div>
+      <input type="text" id="county-search-input" placeholder="Type county name or code (e.g. Nyeri, 042, Eldoret)..."
+        oninput="filterKenyaCounties(this.value)" autocomplete="off" style="margin-bottom:8px;" />
+      <div id="county-verify-banner" style="display:none; font-size:0.78rem; padding:8px 10px; border-radius:9px; margin-bottom:8px;"></div>
+      <div id="county-options-list" style="overflow-y:auto; flex:1; padding-right:2px;"></div>
     </div>
   </div>
 
@@ -2871,31 +2862,159 @@
     if (e.key === "ArrowLeft") stepLightboxSlide(-1);
   });
     
+  const OFFICIAL_KENYA_COUNTIES = [
+    { code: "01", name: "Mombasa", aliases: ["mombasa", "nyali", "likoni", "changamwe", "bamburi", "mvita"] },
+    { code: "02", name: "Kwale", aliases: ["kwale", "diani", "ukunda", "msambweni", "kinango"] },
+    { code: "03", name: "Kilifi", aliases: ["kilifi", "malindi", "watamu", "mtwapa", "mariakani"] },
+    { code: "04", name: "Tana River", aliases: ["tana river", "hola", "garsen", "bura"] },
+    { code: "05", name: "Lamu", aliases: ["lamu", "mpeketoni", "shela", "kiunga"] },
+    { code: "06", name: "Taita-Taveta", aliases: ["taita-taveta", "taita taveta", "voi", "taveta", "wundanyi", "mwatate"] },
+    { code: "07", name: "Garissa", aliases: ["garissa", "dadaab", "masalani", "bura"] },
+    { code: "08", name: "Wajir", aliases: ["wajir", "habaswein", "buna", "tarbaj"] },
+    { code: "09", name: "Mandera", aliases: ["mandera", "elwak", "rhamu", "takaba"] },
+    { code: "10", name: "Marsabit", aliases: ["marsabit", "moyale", "loiyangalani", "laisamis"] },
+    { code: "11", name: "Isiolo", aliases: ["isiolo", "garbatulla", "merti", "kinna"] },
+    { code: "12", name: "Meru", aliases: ["meru", "maua", "nkubu", "timau", "mikinduri"] },
+    { code: "13", name: "Tharaka-Nithi", aliases: ["tharaka-nithi", "tharaka nithi", "chuka", "marimanti", "chogoria"] },
+    { code: "14", name: "Embu", aliases: ["embu", "runyenjes", "siakago", "manyatta"] },
+    { code: "15", name: "Kitui", aliases: ["kitui", "mwingi", "mutomo", "kabati"] },
+    { code: "16", name: "Machakos", aliases: ["machakos", "athi river", "mlolongo", "syokimau", "kangundo", "tala", "matuu"] },
+    { code: "17", name: "Makueni", aliases: ["makueni", "wote", "emali", "makindu", "mtito andei", "kibwezi"] },
+    { code: "18", name: "Nyandarua", aliases: ["nyandarua", "ol kalou", "engineer", "njabini"] },
+    { code: "19", name: "Nyeri", aliases: ["nyeri", "karatina", "othaya", "naro moru", "mweiga"] },
+    { code: "20", name: "Kirinyaga", aliases: ["kirinyaga", "kerugoya", "mwea", "sagana", "kutus", "wanguru"] },
+    { code: "21", name: "Murang'a", aliases: ["murang'a", "muranga", "kenol", "makuyu", "kangema", "maragua"] },
+    { code: "22", name: "Kiambu", aliases: ["kiambu", "thika", "ruiru", "kikuyu", "juja", "limuru", "githurai", "banana"] },
+    { code: "23", name: "Turkana", aliases: ["turkana", "lodwar", "kakuma", "lokichogio"] },
+    { code: "24", name: "West Pokot", aliases: ["west pokot", "kapenguria", "makutano", "ortum"] },
+    { code: "25", name: "Samburu", aliases: ["samburu", "maralal", "baragoi", "archers post"] },
+    { code: "26", name: "Trans Nzoia", aliases: ["trans nzoia", "trans-nzoia", "kitale", "kiminini", "endebess"] },
+    { code: "27", name: "Uasin Gishu", aliases: ["uasin gishu", "eldoret", "turbo", "burnt forest", "moi's bridge"] },
+    { code: "28", name: "Elgeyo-Marakwet", aliases: ["elgeyo-marakwet", "elgeyo marakwet", "iten", "kapsowar"] },
+    { code: "29", name: "Nandi", aliases: ["nandi", "kapsabet", "nandi hills", "mosoriot"] },
+    { code: "30", name: "Baringo", aliases: ["baringo", "kabarnet", "eldama ravine", "marigat"] },
+    { code: "31", name: "Laikipia", aliases: ["laikipia", "nanyuki", "nyahururu", "rumuruti"] },
+    { code: "32", name: "Nakuru", aliases: ["nakuru", "naivasha", "gilgil", "molo", "njoro", "subukia"] },
+    { code: "33", name: "Narok", aliases: ["narok", "kilgoris", "maasai mara", "olokurto"] },
+    { code: "34", name: "Kajiado", aliases: ["kajiado", "ongata rongai", "rongai", "kitengela", "ngong", "namanga", "loitokitok"] },
+    { code: "35", name: "Kericho", aliases: ["kericho", "litein", "londiani", "kipkelion"] },
+    { code: "36", name: "Bomet", aliases: ["bomet", "sotik", "longisa", "mulot"] },
+    { code: "37", name: "Kakamega", aliases: ["kakamega", "mumias", "malava", "butere", "lumakanda"] },
+    { code: "38", name: "Vihiga", aliases: ["vihiga", "mbale", "luanda", "chavakali", "majengo"] },
+    { code: "39", name: "Bungoma", aliases: ["bungoma", "webuye", "kimilili", "chwele", "malaba"] },
+    { code: "40", name: "Busia", aliases: ["busia", "malaba", "nambale", "port victoria", "bumala"] },
+    { code: "41", name: "Siaya", aliases: ["siaya", "bondo", "ugunja", "ukwala", "yala"] },
+    { code: "42", name: "Kisumu", aliases: ["kisumu", "ahero", "maseno", "muhoroni", "kondele", "milimani"] },
+    { code: "43", name: "Homa Bay", aliases: ["homa bay", "homabay", "mbita", "oyugis", "kendu bay", "ndhiwa"] },
+    { code: "44", name: "Migori", aliases: ["migori", "rongo", "awendo", "isebania", "kehancha"] },
+    { code: "45", name: "Kisii", aliases: ["kisii", "suneka", "ogembo", "keroka", "nyamache"] },
+    { code: "46", name: "Nyamira", aliases: ["nyamira", "keroka", "nyansiongo", "ekerenyo"] },
+    { code: "47", name: "Nairobi", aliases: ["nairobi", "westlands", "kilimani", "kasarani", "embakasi", "lang'ata", "karen", "cbd", "eastleigh", "roysambu", "kileleshwa", "south b", "south c"] }
+  ];
+
+  function levenshteinDist(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function verifyKenyaCountyInput(rawText) {
+    const q = String(rawText || "").trim().toLowerCase().replace(/\s+county$/i, "");
+    if (!q) return { status: "empty", matches: OFFICIAL_KENYA_COUNTIES };
+
+    const directMatches = OFFICIAL_KENYA_COUNTIES.filter(c =>
+      c.code === q.padStart(2, "0") ||
+      c.name.toLowerCase().includes(q) ||
+      c.aliases.some(al => al.includes(q) || q.includes(al))
+    );
+    if (directMatches.length > 0) {
+      return { status: "exact", matches: directMatches };
+    }
+
+    // Fuzzy spelling intelligence for typos (e.g., "Nariobi" -> "Nairobi", "Kisum" -> "Kisumu")
+    let best = null;
+    let bestScore = Infinity;
+    OFFICIAL_KENYA_COUNTIES.forEach(c => {
+      const candidates = [c.name.toLowerCase(), ...c.aliases];
+      candidates.forEach(cand => {
+        const dist = levenshteinDist(q, cand);
+        const maxAllowed = Math.max(2, Math.floor(cand.length * 0.38));
+        if (dist <= maxAllowed && dist < bestScore) {
+          bestScore = dist;
+          best = c;
+        }
+      });
+    });
+
+    if (best) {
+      return { status: "fuzzy", suggestion: best, matches: [best] };
+    }
+    return { status: "invalid", matches: [] };
+  }
+
+  function filterKenyaCounties(query = "") {
+    const listEl = document.getElementById("county-options-list");
+    const bannerEl = document.getElementById("county-verify-banner");
+    const currentVal = document.getElementById("cust-county")?.value || "Kisumu";
+    if (!listEl) return;
+
+    const result = verifyKenyaCountyInput(query);
+    if (bannerEl) {
+      if (result.status === "fuzzy" && result.suggestion) {
+        bannerEl.style.display = "block";
+        bannerEl.style.background = "rgba(24,178,103,0.14)";
+        bannerEl.style.border = "1px solid #25e080";
+        bannerEl.style.color = "#7ef9d0";
+        bannerEl.innerHTML = `✓ Auto-corrected spelling to official county: <strong>${result.suggestion.name} County (${result.suggestion.code})</strong>`;
+      } else if (result.status === "invalid") {
+        bannerEl.style.display = "block";
+        bannerEl.style.background = "rgba(220,38,38,0.16)";
+        bannerEl.style.border = "1px solid rgba(248,113,113,0.5)";
+        bannerEl.style.color = "#fca5a5";
+        bannerEl.innerHTML = `✕ "<strong>${escapeHTML(query)}</strong>" is not one of the 47 official counties in Kenya. Check your spelling or type a major town (e.g. Eldoret, Thika, Diani).`;
+      } else {
+        bannerEl.style.display = "none";
+      }
+    }
+
+    listEl.innerHTML = result.matches.map(c => {
+      const isAct = c.name.toLowerCase() === currentVal.toLowerCase();
+      return `
+        <div class="native-option-item ${isAct ? "active" : ""}" data-val="${escapeHTML(c.name)}" onclick="selectNativeCounty(this)">
+          <span><small style="color:#7ef9d0; font-weight:800; margin-right:6px;">${c.code}</small> ${escapeHTML(c.name)} County</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openCountyVerificationModal() {
+    const searchIn = document.getElementById("county-search-input");
+    if (searchIn) searchIn.value = "";
+    filterKenyaCounties("");
+    openNativePicker("county-picker-modal");
+    setTimeout(() => searchIn?.focus(), 60);
+  }
+
   function selectNativeCounty(itemEl) {
     const val = itemEl.dataset.val;
     document.getElementById("cust-county").value = val;
-    document.getElementById("selected-county-label").textContent = itemEl.textContent.trim();
-    document.querySelectorAll("#county-options-list .native-option-item").forEach(el => el.classList.remove("active"));
-    itemEl.classList.add("active");
+    document.getElementById("selected-county-label").textContent = `${val} County`;
     closeNativePicker("county-picker-modal");
+    renderSellerPills();
+    renderProducts();
     updatePaymentEligibility();
     refreshCheckoutSummary();
   }
-
-  function openCardSizePicker(productId) {
-    const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
-    if (!item) return;
-    const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
-    const currentVal = document.getElementById(`size-${productId}`)?.value || sizes[0];
-    document.getElementById("card-size-modal-title").textContent = `${item.title} — Size`;
-    document.getElementById("card-size-options-list").innerHTML = sizes.map(s => `
-      <div class="native-option-item ${s === currentVal ? "active" : ""}" onclick="chooseCardSize(${Number(productId)}, '${escapeHTML(s)}')">
-        Size: ${escapeHTML(s)}
-      </div>
-    `).join("");
-    openNativePicker("card-size-modal");
-  }
-
+    
   function chooseCardSize(productId, sizeVal) {
     const input = document.getElementById(`size-${productId}`);
     const label = document.getElementById(`size-label-${productId}`);
