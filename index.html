@@ -4239,13 +4239,14 @@ function updatePaymentEligibility() {
       const {
         qty, sizeSummary, county, discountedOfficialUsd, hasOfficial,
         actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
-        pickupMode, finalTotalUsd, qualifiesFree
+        blockedItems, pickupMode, finalTotalUsd, qualifiesFree
       } = getCheckoutTotals();
       const cityVal = (document.getElementById("cust-city")?.value || "").trim();
 
       const regBox = document.getElementById("regional-warning-box");
       const regText = document.getElementById("regional-warning-text");
       const pickupLbl = document.getElementById("cust-pickup-label");
+      const submitBtn = document.getElementById("submit-order-btn");
       const hasAnyRegionalItem = isCartCheckoutMode
         ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
         : Number(activeProduct?.regional_only || 0) === 1;
