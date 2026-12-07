@@ -3102,7 +3102,7 @@ function setCurrency(curr) {
       if (Number(product?.regional_only || 0) !== 1 || inRegion || !allowed.length) {
         return { feeUsd: 0, km: 0, origin, blocked: false, isStrict };
       }
-      const dest = `${buyerCity || ""} {buyerCounty || ""}`.trim();
+      const dest = `${buyerCity || ""} ${buyerCounty || ""}`.trim();
       const nearestKm = Math.min(...allowed.map(c => haversineKm(c, dest)));
       if (isStrict) {
         return { feeUsd: 0, km: nearestKm, origin, blocked: true, isStrict: true };
