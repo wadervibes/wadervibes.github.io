@@ -4007,7 +4007,9 @@ function updatePaymentEligibility() {
         hint.textContent = `Store hub is in your area (${city || county})! Pay instantly via M-Pesa, Airtel, Bank, Card, or Google/Apple Pay—or tap Pay on Delivery.`;
         submitBtn.textContent = "Pay Now (M-Pesa, Airtel, Bank & Card)";
       }
+      if (typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
     }
+   }
 
     document.getElementById("opt-mpesa").addEventListener("click", () => {
       selectedPayMethod = "mpesa";
