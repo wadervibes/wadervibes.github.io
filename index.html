@@ -2571,6 +2571,7 @@
           seller_shop_name: item.seller_shop_name || "",
           seller_location: item.seller_location || "",
           regional_only: Number(item.regional_only || 0),
+          strict_region: Number(item.strict_region || 0),          
           regional_fee_usd: Number(item.regional_fee_usd || 0),
           home_region: item.home_region || "",
           qty: 1
@@ -3052,31 +3053,65 @@ function setCurrency(curr) {
       return Math.round(6371.0 * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
     }
 
+    function parseAllowedRegions(product) {
+      if (!product) return [];
+      let raw = String(product.home_region || "").trim();
+      if (!raw) raw = String(product.seller_location || "").trim();
+      if (!raw) {
+        const tag = String(product.tag || "");
+        if (tag.toLowerCase().includes("hub")) raw = tag.split(/hub/i)[0].replace(/•/g, "").trim();
+        else if (tag.includes("(") && tag.includes(")")) raw = tag.split("(")[1].split(")")[0].trim();
+      }
+      const seen = new Set();
+      const out = [];
+      raw.split(",").forEach(part => {
+        const clean = part.trim().replace(/\s+/g, " ");
+        if (clean && !seen.has(clean.toLowerCase())) {
+          seen.add(clean.toLowerCase());
+          out.push(clean);
+        }
+      });
+      return out;
+    }
+
     function getProductOriginRegion(product) {
-      if (!product) return "";
-      const explicit = String(product.home_region || product.seller_location || "").trim();
-      if (explicit) return explicit;
-      const tag = String(product.tag || "");
-      if (tag.toLowerCase().includes("hub")) return tag.split(/hub/i)[0].replace(/•/g, "").trim();
-      if (tag.includes("(") && tag.includes(")")) return tag.split("(")[1].split(")")[0].trim();
-      return "";
+      return parseAllowedRegions(product).join(", ");
+    }
+
+    function isBuyerInAllowedRegions(product, buyerCounty, buyerCity) {
+      const allowed = parseAllowedRegions(product);
+      if (!allowed.length) return { inRegion: true, allowed: [] };
+      const dest = `${buyerCity || ""} ${buyerCounty || ""}`.trim().toLowerCase();
+      if (!dest) return { inRegion: false, allowed };
+      for (const city of allowed) {
+        const cLow = city.toLowerCase();
+        if (cLow.includes(dest) || dest.includes(cLow) || haversineKm(city, dest) <= 25.0) {
+          return { inRegion: true, allowed };
+        }
+      }
+      return { inRegion: false, allowed };
     }
 
     function calcItemRegionalSurchargeUsd(product, qty, buyerCounty, buyerCity, pickupMode = "delivery") {
-      if (String(pickupMode).toLowerCase() === "pickup") return { feeUsd: 0, km: 0, origin: getProductOriginRegion(product) };
-      if (Number(product?.regional_only || 0) !== 1) return { feeUsd: 0, km: 0, origin: getProductOriginRegion(product) };
-      const baseFee = Number(product?.regional_fee_usd || 0);
-      const origin = getProductOriginRegion(product);
-      const dest = `${buyerCity || ""} ${buyerCounty || ""}`.trim();
-      if (baseFee <= 0 || !origin || !dest) return { feeUsd: 0, km: 0, origin };
-      if (origin.toLowerCase().includes(dest.toLowerCase()) || dest.toLowerCase().includes(origin.toLowerCase())) {
-        return { feeUsd: 0, km: 0, origin };
+      const { inRegion, allowed } = isBuyerInAllowedRegions(product, buyerCounty, buyerCity);
+      const origin = allowed.join(", ");
+      const isStrict = Number(product?.strict_region || 0) === 1;
+      if (String(pickupMode).toLowerCase() === "pickup") {
+        return { feeUsd: 0, km: 0, origin, blocked: false, isStrict };
       }
-      const km = haversineKm(origin, dest);
-      if (km <= 25.0) return { feeUsd: 0, km, origin };
-      const distMult = Math.min(1.75, Math.max(0.85, 0.85 + ((km - 25.0) / 635.0) * 0.90));
+      if (Number(product?.regional_only || 0) !== 1 || inRegion || !allowed.length) {
+        return { feeUsd: 0, km: 0, origin, blocked: false, isStrict };
+      }
+      const dest = `${buyerCity || ""} {buyerCounty || ""}`.trim();
+      const nearestKm = Math.min(...allowed.map(c => haversineKm(c, dest)));
+      if (isStrict) {
+        return { feeUsd: 0, km: nearestKm, origin, blocked: true, isStrict: true };
+      }
+      const baseFee = Number(product?.regional_fee_usd || 0);
+      if (baseFee <= 0) return { feeUsd: 0, km: nearestKm, origin, blocked: false, isStrict: false };
+      const distMult = Math.min(1.75, Math.max(0.85, 0.85 + ((nearestKm - 25.0) / 635.0) * 0.90));
       const qtyMult = 1.0 + 0.50 * Math.max(0, Number(qty || 1) - 1);
-      return { feeUsd: +(baseFee * distMult * qtyMult).toFixed(2), km, origin };
+      return { feeUsd: +(baseFee * distMult * qtyMult).toFixed(2), km: nearestKm, origin, blocked: false, isStrict: false };
     }
     let activeProduct = null;
     let isAgeVerified = false;
@@ -3757,7 +3792,7 @@ function setCurrency(curr) {
         item.dropNumber === query;
       const buyerLoc = `${document.getElementById("cust-city")?.value || ""} ${document.getElementById("cust-county")?.value || "Kisumu"}`.toLowerCase();
       const itemOrigin = getProductOriginRegion(item).toLowerCase();
-      const matchesCity = !onlyMyCityFilter || (itemOrigin && (buyerLoc.includes(itemOrigin) || itemOrigin.includes(buyerLoc.trim())));      
+      const matchesCity = !onlyMyCityFilter || isBuyerInAllowedRegions(item, document.getElementById("cust-county")?.value || "Kisumu", document.getElementById("cust-city")?.value || "").inRegion;      
       return matchesDept && matchesSub && matchesSeller && matchesCity && matchesQuery;
     });
       if (filtered.length === 0) {
@@ -3832,9 +3867,12 @@ function setCurrency(curr) {
           const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
           const bCity = document.getElementById("cust-city")?.value || "";
           const est = calcItemRegionalSurchargeUsd(item, 1, bCounty, bCity, "delivery");
+          if (est.blocked) {
+            return `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fda4af; background:rgba(225,29,72,0.14); border:1px solid rgba(251,113,133,0.45); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_LOCK_SM} Strictly ${escapeHTML(est.origin)} Only</div>`;
+          }
           return est.feeUsd > 0
-            ? `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} ${escapeHTML(est.origin)} Only &bull; +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
-            : `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} Local Drop (${escapeHTML(est.origin)}) &bull; Zero Regional Fee</div>`;
+            ? `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} ${escapeHTML(est.origin)} &bull; +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
+            : `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} Active in ${escapeHTML(est.origin)} &bull; Zero Regional Fee</div>`;
         })() : (!item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">${SVG_CROWN_SM} Official Store &bull; Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
@@ -4119,15 +4157,17 @@ function updatePaymentEligibility() {
       let regionalSurchargeUsd = 0;
       let maxKm = 0;
       let surchargeOrigin = "";
+      let blockedItems = [];
       const itemsToMeasure = isCartCheckoutMode
-        ? WADER_BAG.map(x => ({ prod: x, q: x.qty }))
-        : [{ prod: activeProduct, q: qty }];
+        ? WADER_BAG.map((x, idx) => ({ prod: x, q: x.qty, bagIdx: idx }))
+        : [{ prod: activeProduct, q: qty, bagIdx: -1 }];
 
-      itemsToMeasure.forEach(({ prod, q }) => {
+      itemsToMeasure.forEach(({ prod, q, bagIdx }) => {
         const res = calcItemRegionalSurchargeUsd(prod, q, county, city, pickupMode);
         regionalSurchargeUsd = +(regionalSurchargeUsd + res.feeUsd).toFixed(2);
         if (res.km > maxKm) maxKm = res.km;
         if (res.origin) surchargeOrigin = res.origin;
+        if (res.blocked) blockedItems.push({ prod, origin: res.origin, bagIdx });
       });
 
       const minFloorUsd = discountedSubtotalUsd === 0
@@ -4267,6 +4307,20 @@ function updatePaymentEligibility() {
       }
     }
 
+    function removeBlockedBagItems() {
+      const county = document.getElementById("cust-county")?.value || "Kisumu";
+      const city = (document.getElementById("cust-city")?.value || "").trim();
+      WADER_BAG = WADER_BAG.filter(x => !calcItemRegionalSurchargeUsd(x, x.qty, county, city, "delivery").blocked);
+      saveBagState();
+      if (!WADER_BAG.length) {
+        document.getElementById("checkout-modal").classList.remove("active");
+        showWaderToast("Restricted items removed from your bag.");
+        return;
+      }
+      proceedToCartCheckout();
+      showWaderToast("Restricted items removed — bag ready for checkout!");
+    }
+    
     function updateClearProfileBtnVisibility() {
       const btn = document.getElementById("clear-saved-profile-btn");
       if (!btn) return;
