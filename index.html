@@ -3149,7 +3149,7 @@ function updatePromoTopBarText() {
       topPill.style.opacity = "0.65";
     }
   }
-
+}
 async function syncFeaturedPromo() {
   try {
     const res = await fetch(`${BACKEND_URL}/api/promos/featured?t=${Date.now()}`, { cache: "no-store" });
