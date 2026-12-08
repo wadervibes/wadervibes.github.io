@@ -3566,8 +3566,8 @@ function setCurrency(curr) {
 
       wrap.style.display = "flex";
       const pills = [
-        `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Spots:</span>`,
-        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Spots</button>`,
+        `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Shops:</span>`,
+        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Shops</button>`,
         `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter()">${SVG_PIN_SM} Near Me (${escapeHTML(document.getElementById('cust-county')?.value || 'Kisumu')})</button>`,
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
         ...partnerShops.map(shop => {
