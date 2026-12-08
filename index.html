@@ -3999,7 +3999,7 @@ function setCurrency(curr) {
           Price Locked
         </span>
         ${item.isAdultItem ? `<span class="discreet-badge">${SVG_LOCK_SM} 18+ • Discreet Unbranded Packaging</span>` : ""}
-        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
+        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Sold by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
         ${Number(item.regional_only || 0) === 1 ? (() => {
           const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
           const bCity = document.getElementById("cust-city")?.value || "";
