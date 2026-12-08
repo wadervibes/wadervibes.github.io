@@ -4245,9 +4245,9 @@ function updatePaymentEligibility() {
         ? WADER_BAG.reduce((s, x) => s + x.qty, 0)
         : Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
 
-      const rawSubtotalUsd = isCartCheckoutMode
-        ? +WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
-        : +(Number(activeProduct.price_usd || activeProduct.price || 0) * qty).toFixed(2);
+      const orderItems = isCartCheckoutMode
+        ? WADER_BAG.map(x => ({ product_id: x.id, quantity: Number(x.qty || 1) }))
+        : [{ product_id: activeProduct.id, quantity: qty }];
 
       applyBtn.disabled = true;
       applyBtn.textContent = "...";
@@ -4255,7 +4255,7 @@ function updatePaymentEligibility() {
         const res = await fetch(`${BACKEND_URL}/api/promos/validate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, subtotal_usd: rawSubtotalUsd })
+          body: JSON.stringify({ code, items: orderItems })
         });
         const data = await res.json();
         msgEl.style.display = "block";
@@ -4305,16 +4305,29 @@ function updatePaymentEligibility() {
         ? `WADER Bag (${WADER_BAG.length} Drops, x${qty})`
         : (qty > 1 ? `${activeProduct.title} (x${qty})` : activeProduct.title);
 
-      let discountUsd = 0;
+      let eligiblePromoSubtotalUsd = 0;
       if (appliedPromo) {
+        const pSid = appliedPromo.seller_id;
+        eligiblePromoSubtotalUsd = isCartCheckoutMode
+          ? +WADER_BAG
+              .filter(x => (pSid == null ? !x.seller_id : String(x.seller_id || "") === String(pSid)))
+              .reduce((s, x) => s + (x.price_usd * x.qty), 0)
+              .toFixed(2)
+          : ((pSid == null ? !activeProduct.seller_id : String(activeProduct.seller_id || "") === String(pSid))
+              ? rawSubtotalUsd
+              : 0);
+      }
+
+      let discountUsd = 0;
+      if (appliedPromo && eligiblePromoSubtotalUsd > 0) {
         discountUsd = appliedPromo.discount_type === "fixed"
-          ? +Math.min(rawSubtotalUsd, Number(appliedPromo.discount_value || 0)).toFixed(2)
-          : +(rawSubtotalUsd * (Number(appliedPromo.discount_value || 0) / 100)).toFixed(2);
+          ? +Math.min(eligiblePromoSubtotalUsd, Number(appliedPromo.discount_value || 0)).toFixed(2)
+          : +(eligiblePromoSubtotalUsd * (Number(appliedPromo.discount_value || 0) / 100)).toFixed(2);
       }
 
       const discountedSubtotalUsd = +Math.max(0, rawSubtotalUsd - discountUsd).toFixed(2);
-      const officialRatio = rawSubtotalUsd > 0 ? (officialSubtotalUsd / rawSubtotalUsd) : 0;
-      const discountedOfficialUsd = +(discountedSubtotalUsd * officialRatio).toFixed(2);
+      const officialDiscountUsd = (appliedPromo && appliedPromo.seller_id == null) ? discountUsd : 0;
+      const discountedOfficialUsd = +Math.max(0, officialSubtotalUsd - officialDiscountUsd).toFixed(2);
       const hasOfficial = officialSubtotalUsd > 0;
 
       const qualifiesFree = hasOfficial && discountedOfficialUsd >= FREE_DELIVERY_THRESHOLD_USD;
