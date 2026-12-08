@@ -3138,6 +3138,7 @@ function updatePromoTopBarText() {
       topPill.style.display = "inline-block";
       topPill.dataset.code = FEATURED_PROMO.code;
       topPill.textContent = FEATURED_PROMO.code;
+      topPill.style.opacity = "1";
     }
   } else {
     topBarSpan.textContent = `${freeLabel} •`;
@@ -3145,9 +3146,9 @@ function updatePromoTopBarText() {
       topPill.style.display = "inline-block";
       topPill.dataset.code = "";
       topPill.textContent = "NO PROMO ACTIVE";
+      topPill.style.opacity = "0.65";
     }
   }
-}
 
 async function syncFeaturedPromo() {
   try {
