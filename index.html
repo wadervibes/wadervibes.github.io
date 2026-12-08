@@ -4133,7 +4133,7 @@ function updatePaymentEligibility() {
         submitBtn.textContent = "Confirm Pay on Delivery Order";
       } else if (isPartnerOrder) {
         hint.className = "pod-alert";
-        hint.textContent = "Partner Spot drops require upfront online payment (M-Pesa, Airtel Money, Bank, or Card). Your funds are protected in Wadervibes escrow for 48 hours after delivery.";
+        hint.textContent = "Partner Shop items are paid online first (M-Pesa, Airtel Money, Bank, or Card). We hold your money safely until 48 hours after your parcel is delivered.";
         submitBtn.textContent = "Pay Now (M-Pesa, Airtel, Bank & Card)";
       } else if (!isPodEligible) {
         hint.className = "pod-alert warn";
