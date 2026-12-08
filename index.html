@@ -2519,6 +2519,10 @@
   });
 
     function copyTopPromoCode(code, btnEl) {
+      if (!code) {
+        showWaderToast("No active promo code right now — check back soon!", true);
+        return;
+      }
       navigator.clipboard.writeText(code).then(() => {
         const orig = btnEl.textContent;
         btnEl.textContent = "COPIED ✓";
@@ -3129,21 +3133,19 @@ function updatePromoTopBarText() {
     : `FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD})`;
 
   if (FEATURED_PROMO && FEATURED_PROMO.available && FEATURED_PROMO.code) {
-    const discLabel = FEATURED_PROMO.discount_type === "fixed"
-      ? `${formatPrice(FEATURED_PROMO.discount_value)} OFF`
-      : `${Number(FEATURED_PROMO.discount_value)}% OFF`;
-    const minNote = Number(FEATURED_PROMO.min_order_usd || 0) > 0
-      ? ` (Min ${formatPrice(FEATURED_PROMO.min_order_usd)})`
-      : "";
-    topBarSpan.textContent = `${freeLabel} • Active Promo (${discLabel}${minNote}) — Tap to copy:`;
+    topBarSpan.textContent = `${freeLabel} • Tap to copy code:`;
     if (topPill) {
       topPill.style.display = "inline-block";
       topPill.dataset.code = FEATURED_PROMO.code;
       topPill.textContent = FEATURED_PROMO.code;
     }
   } else {
-    topBarSpan.textContent = `${freeLabel} across all 47 counties`;
-    if (topPill) topPill.style.display = "none";
+    topBarSpan.textContent = `${freeLabel} •`;
+    if (topPill) {
+      topPill.style.display = "inline-block";
+      topPill.dataset.code = "";
+      topPill.textContent = "NO PROMO ACTIVE";
+    }
   }
 }
 
