@@ -5080,8 +5080,11 @@ async function confirmBuyerDelivery(reference, btnEl) {
     btnEl.disabled = false;
   }
 }
-function shareStorefrontDrop(title, btnEl) {
-  const shareUrl = `https://wadervibes.github.io/?drop=${encodeURIComponent(title || "")}`;
+function shareStorefrontDrop(productId, title, verTag, btnEl) {
+  const verQuery = verTag ? `?v=${encodeURIComponent(verTag)}` : "";
+  const shareUrl = productId
+    ? `https://wadervibes-core.onrender.com/drop/${Number(productId)}${verQuery}`
+    : `https://wadervibes.github.io/?drop=${encodeURIComponent(title || "")}`;
   const liveCode = (FEATURED_PROMO && FEATURED_PROMO.available && FEATURED_PROMO.code) ? FEATURED_PROMO.code : "";
   const shareText = liveCode
     ? `Check out ${title} on Wadervibes! Use active promo code ${liveCode} at checkout: ${shareUrl}`
