@@ -7,6 +7,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <title>WADER | Official Shop of @king_wader (#wadervibes)</title>
+  <meta name="description" content="Curated kicks, heavyweight streetwear, and exclusive plugs picked by @king_wader. Nationwide delivery across all 47 counties in Kenya." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WADER (#wadervibes)" />
+  <meta property="og:title" content="WADER | Official Shop of @king_wader" />
+  <meta property="og:description" content="Curated kicks, heavyweight streetwear & exclusive plugs. Nationwide delivery across all 47 counties in Kenya." />
+  <meta property="og:url" content="https://github.io" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script>
     (function () {
       const base = "https://wadervibes-core.onrender.com";
@@ -4051,7 +4058,7 @@ function setCurrency(curr) {
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
           <div style="display:inline-flex; align-items:center; gap:5px;">
-            <button type="button" data-title="${safeTitle}" onclick="shareStorefrontDrop(this.dataset.title, this)"
+            <button type="button" data-pid="${Number(item.id)}" data-ver="${escapeHTML((item.updated_at || '').slice(0, 19))}" data-title="${safeTitle}" onclick="shareStorefrontDrop(this.dataset.pid, this.dataset.title, this.dataset.ver, this)"
               style="display:inline-flex; align-items:center; gap:4px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; cursor:pointer;">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               Share
@@ -4261,14 +4268,18 @@ function updatePaymentEligibility() {
         msgEl.style.display = "block";
         if (res.ok && data.valid) {
           appliedPromo = data;
+          refreshCheckoutSummary();
+          const { rawSubtotalUsd, discountUsd } = getCheckoutTotals();
+          const minFloorUsd = Math.max(0.50, +(rawSubtotalUsd * 0.10).toFixed(2));
+          const effectiveSaved = Math.min(discountUsd, Math.max(0, +(rawSubtotalUsd - minFloorUsd).toFixed(2)));
           msgEl.style.color = "#7ef9d0";
-          msgEl.textContent = `✓ Code ${data.code} applied (-${formatPrice(data.discount_usd)})`;
+          msgEl.textContent = `✓ Code ${data.code} applied (-${formatPrice(effectiveSaved)})`;
         } else {
           appliedPromo = null;
           msgEl.style.color = "#fca5a5";
           msgEl.textContent = data.error || "Invalid promo code.";
+          refreshCheckoutSummary();
         }
-        refreshCheckoutSummary();
       } catch (err) {
         msgEl.style.display = "block";
         msgEl.style.color = "#fca5a5";
