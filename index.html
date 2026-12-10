@@ -3900,8 +3900,22 @@ function setCurrency(curr) {
             bagChanged = true;
             return false;
           }
-          if (Number(b.price_usd) !== Number(live.price_usd)) {
+          if (
+            Number(b.price_usd) !== Number(live.price_usd) ||
+            (b.tag || "") !== (live.tag || "") ||
+            (b.home_region || "") !== (live.home_region || "") ||
+            (b.seller_location || "") !== (live.seller_location || "") ||
+            Number(b.regional_only || 0) !== Number(live.regional_only || 0) ||
+            Number(b.strict_region || 0) !== Number(live.strict_region || 0) ||
+            Number(b.regional_fee_usd || 0) !== Number(live.regional_fee_usd || 0)
+          ) {
             b.price_usd = Number(live.price_usd);
+            b.tag = live.tag || "";
+            b.home_region = live.home_region || "";
+            b.seller_location = live.seller_location || "";
+            b.regional_only = Number(live.regional_only || 0);
+            b.strict_region = Number(live.strict_region || 0);
+            b.regional_fee_usd = Number(live.regional_fee_usd || 0);
             bagChanged = true;
           }
           return true;
