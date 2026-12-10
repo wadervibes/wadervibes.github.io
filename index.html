@@ -4008,7 +4008,8 @@ function setCurrency(curr) {
     const partnerLink = (item.affiliate_url || item.external_url || "").trim();
     const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
     const priceVal = formatPrice(item.price_usd || item.price || 0);
-    const badgeLabel = item.tag || (isAffiliate ? "Featured Plug" : "#wadervibes");
+    const isPartnerItem = Boolean(item.seller_id || item.seller_shop_name || String(item.tag || "").toLowerCase().includes("partner"));
+    const badgeLabel = isPartnerItem ? "Partner Shop" : (item.tag || (isAffiliate ? "Featured Plug" : "#wadervibes"));
     const stockCount = Number(item.stock_quantity ?? 7);
     const isOutOfStock = !isAffiliate && stockCount <= 0;
     const isLowStock = !isAffiliate && stockCount > 0 && stockCount <= 2;
