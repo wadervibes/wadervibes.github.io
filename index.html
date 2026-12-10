@@ -2628,8 +2628,11 @@
         : officialSubUsd > 0
           ? `<div style="padding:7px 10px; border-radius:9px; background:rgba(24,178,103,0.1); border:1px solid rgba(37,224,128,0.3); color:#bbf7d0; font-size:0.74rem;">Add <strong>${formatPrice(FREE_DELIVERY_THRESHOLD_USD - officialSubUsd)}</strong> more in <strong>Official @king_wader</strong> drops for FREE delivery on official items.</div>`
           : `<div style="padding:7px 10px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-muted); font-size:0.73rem;">🏪 Partner Spot items — Free delivery applies exclusively to Official @king_wader drops.</div>`;
+      const hubBreakdown = WADER_BAG
+        .map(x => `${escapeHTML(x.title)}: <strong>${escapeHTML(getProductOriginRegion(x) || "Nationwide Hub")}</strong>`)
+        .join(" &bull; ");
       const hubNoteHtml = hubs.length > 1
-        ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); color:#fde68a; font-size:0.73rem;">📍 Multi-Hub Bag (${hubs.map(escapeHTML).join(" + ")}) — items dispatch from separate origins.</div>`
+        ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); color:#fde68a; font-size:0.73rem;">📍 Multi-Hub Bag (${hubs.map(escapeHTML).join(" + ")}) — ${hubBreakdown}</div>`
         : "";
 
       listEl.innerHTML = freeBarHtml + hubNoteHtml + WADER_BAG.map((x, idx) => `
@@ -3232,12 +3235,17 @@ function setCurrency(curr) {
 
     function parseAllowedRegions(product) {
       if (!product) return [];
-      let raw = String(product.home_region || "").trim();
+      const tag = String(product.tag || "");
+      const tagHub = tag.toLowerCase().includes("hub")
+        ? tag.split(/hub/i)[0].replace(/•/g, "").trim()
+        : "";
+      let raw = Number(product.regional_only || 0) === 1
+        ? String(product.home_region || "").trim()
+        : "";
+      if (!raw) raw = tagHub;
       if (!raw) raw = String(product.seller_location || "").trim();
-      if (!raw) {
-        const tag = String(product.tag || "");
-        if (tag.toLowerCase().includes("hub")) raw = tag.split(/hub/i)[0].replace(/•/g, "").trim();
-        else if (tag.includes("(") && tag.includes(")")) raw = tag.split("(")[1].split(")")[0].trim();
+      if (!raw && tag.includes("(") && tag.includes(")")) {
+        raw = tag.split("(")[1].split(")")[0].trim();
       }
       const seen = new Set();
       const out = [];
