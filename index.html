@@ -4595,6 +4595,9 @@ function updatePaymentEligibility() {
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.style.opacity = "1";
+            submitBtn.textContent = selectedPayMethod === "pod"
+              ? "Confirm Pay on Delivery Order"
+              : "Pay Now (M-Pesa, Airtel, Bank & Card)";
           }
         }
       }
