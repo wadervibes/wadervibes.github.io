@@ -4794,8 +4794,14 @@ function updatePaymentEligibility() {
 
       document.getElementById("checkout-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!county) { showWaderToast("Please select your delivery county first.", true); openCountyVerificationModal(); return; }        
       if (!activeProduct) return;
+
+      const county = (document.getElementById("cust-county").value || "").trim();
+      if (!county) {
+        showWaderToast("Please select your delivery county first.", true);
+        openCountyVerificationModal();
+        return;
+      }
 
       const customerName = document.getElementById("cust-name").value.trim();
       const customerPhone = document.getElementById("cust-phone").value.trim();
@@ -4806,8 +4812,7 @@ function updatePaymentEligibility() {
       const orderPin = document.getElementById("cust-pin").value.trim();
       const shippingAddress = document.getElementById("cust-address").value.trim();
       const city = document.getElementById("cust-city").value.trim();
-      const county = document.getElementById("cust-county").value;
-
+  
       if (_hasPartnerSellerInCheckout() && pickupMode !== "pickup" && buyerIdNumber.length < 5) {
         showWaderToast("Enter your National ID / Passport # so the courier can release your parcel.", true);
         document.getElementById("cust-id-num")?.focus();
