@@ -3483,41 +3483,34 @@ function setCurrency(curr) {
       if (!rail) return;
 
       const tree = buildDepartmentTree();
-      const depts = Array.from(tree.keys());
+      const totalDepts = tree.size;
+      const isFiltered = activeDepartment !== "all";
+      const activeLabel = !isFiltered
+        ? `All Drops (${totalDepts})`
+        : activeSubCategory !== "all"
+          ? `${activeDepartment} › ${activeSubCategory}`
+          : activeDepartment;
+
+      const adultCls = isFiltered && isAdultFlag(activeDepartment) ? "adult-dept" : "";
+      const resetPill = isFiltered
+        ? `<button type="button" class="filter-btn" style="padding:0.48rem 0.78rem; border-color:rgba(255,255,255,0.22); color:#9eb5a7;" title="Show All Drops" onclick="selectDepartment('all')">✕</button>`
+        : "";
       const lock18Pill = isAgeVerified
         ? `<button type="button" class="filter-btn adult-dept" style="display:inline-flex;align-items:center;gap:5px;" onclick="lockAdultSection()">${SVG_LOCK_SM} Lock 18+</button>`
         : "";
 
-      rail.innerHTML = [
-        `<button type="button" class="filter-btn ${activeDepartment === "all" ? "active" : ""}" onclick="selectDepartment('all')">All Drops</button>`,
-        ...depts.map(dept => {
-          const subs = Array.from(tree.get(dept) || []);
-          const hasSubs = subs.length > 0;
-          const isAct = activeDepartment === dept;
-          const adultCls = isAdultFlag(dept) ? "adult-dept" : "";
-          const safeDept = escapeHTML(dept).replace(/'/g, "\\'");
-          return `<button type="button" class="filter-btn ${adultCls} ${isAct ? "active" : ""}" onclick="selectDepartment('${safeDept}')">${escapeHTML(dept)}${hasSubs ? (isAct ? " ▴" : " ▾") : ""}</button>`;
-        }),
-        `<button type="button" class="filter-btn" style="border-style:dashed;" onclick="openAllCategoriesModal()">All (${depts.length}) ⌕</button>${lock18Pill}`
-      ].join("");
-
+      rail.innerHTML = `
+        <button type="button" class="filter-btn active ${adultCls}" style="display:inline-flex;align-items:center;gap:6px;" onclick="openAllCategoriesModal()">
+          <span>${escapeHTML(activeLabel)}</span>
+          <span style="font-size:0.75rem; opacity:0.9;">▾</span>
+        </button>
+        ${resetPill}
+        ${lock18Pill}
+      `;
 
       if (drawer) {
-        const activeSubs = activeDepartment !== "all" ? Array.from(tree.get(activeDepartment) || []) : [];
-        if (activeSubs.length > 0) {
-          drawer.classList.add("open");
-          drawer.innerHTML = [
-            `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">${escapeHTML(activeDepartment)}:</span>`,
-            `<button type="button" class="subcat-pill ${activeSubCategory === "all" ? "active" : ""}" onclick="selectSubCategory('all')">All ${escapeHTML(activeDepartment)}</button>`,
-            ...activeSubs.map(sub => {
-              const safeSub = escapeHTML(sub).replace(/'/g, "\\'");
-              return `<button type="button" class="subcat-pill ${activeSubCategory === sub ? "active" : ""}" onclick="selectSubCategory('${safeSub}')">${escapeHTML(sub)}</button>`;
-            })
-          ].join("");
-        } else {
-          drawer.classList.remove("open");
-          drawer.innerHTML = "";
-        }
+        drawer.classList.remove("open");
+        drawer.innerHTML = "";
       }
     }
 
@@ -3527,6 +3520,7 @@ function setCurrency(curr) {
       renderAllCategoriesModal("");
       openNativePicker("all-categories-modal");
     }
+
     function openDeptAndSub(deptName, subName) {
       const targetIsAdult = isAdultFlag(deptName) || isAdultFlag(subName);
 
@@ -3552,23 +3546,45 @@ function setCurrency(curr) {
       renderCategoryPills();
       renderProducts();
     }
+
     function renderAllCategoriesModal(filterText = "") {
       const listEl = document.getElementById("all-categories-modal-list");
       if (!listEl) return;
       const q = String(filterText || "").trim().toLowerCase();
       const tree = buildDepartmentTree();
-      let html = "";
 
-      tree.forEach((subsSet, dept) => {
-        const subs = Array.from(subsSet);
+      let html = "";
+      if (!q) {
+        html += `
+          <div style="margin-bottom:12px;">
+            <div class="native-option-item ${activeDepartment === "all" ? "active" : ""}"
+              onclick="closeNativePicker('all-categories-modal'); selectDepartment('all');">
+              <span>All Drops (Show Everything)</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const sortedDepts = Array.from(tree.keys()).sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: "base" })
+      );
+
+      sortedDepts.forEach(dept => {
+        const subs = Array.from(tree.get(dept) || []).sort((a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: "base" })
+        );
         const deptMatches = !q || dept.toLowerCase().includes(q);
         const matchingSubs = subs.filter(s => !q || s.toLowerCase().includes(q) || dept.toLowerCase().includes(q));
         if (!deptMatches && matchingSubs.length === 0) return;
 
         const safeDept = escapeHTML(dept).replace(/'/g, "\\'");
+        const isAdult = isAdultFlag(dept);
+        const adultStyle = isAdult ? "border-color:rgba(244,63,94,0.45); color:#fda4af;" : "";
+
         html += `<div style="margin-bottom:12px;">
           <div class="native-option-item ${activeDepartment === dept && activeSubCategory === "all" ? "active" : ""}"
-            onclick="closeNativePicker('all-categories-modal'); selectDepartment('${safeDept}');">
+            style="${adultStyle}"
+            onclick="closeNativePicker('all-categories-modal'); openDeptAndSub('${safeDept}', 'all');">
             <span>${escapeHTML(dept)} (All)</span>
           </div>`;
         if (matchingSubs.length > 0) {
@@ -3576,6 +3592,7 @@ function setCurrency(curr) {
             ${matchingSubs.map(sub => {
               const safeSub = escapeHTML(sub).replace(/'/g, "\\'");
               return `<button type="button" class="subcat-pill ${activeDepartment === dept && activeSubCategory === sub ? "active" : ""}"
+                style="${isAdult ? "border-color:rgba(244,63,94,0.38); color:#fecdd3;" : ""}"
                 onclick="closeNativePicker('all-categories-modal'); openDeptAndSub('${safeDept}', '${safeSub}');">
                 ${escapeHTML(sub)}
               </button>`;
