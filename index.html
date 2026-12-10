@@ -4794,6 +4794,7 @@ function updatePaymentEligibility() {
 
       document.getElementById("checkout-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!county) { showWaderToast("Please select your delivery county first.", true); openCountyVerificationModal(); return; }        
       if (!activeProduct) return;
 
       const customerName = document.getElementById("cust-name").value.trim();
