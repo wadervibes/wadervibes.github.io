@@ -2425,6 +2425,18 @@
       <div id="all-categories-modal-list"></div>
     </div>
   </div>
+  
+  <!-- Searchable All-Shops (A-Z) Modal -->
+  <div class="modal-backdrop" id="all-shops-modal" onclick="if(event.target===this) closeNativePicker('all-shops-modal')">
+    <div class="modal" style="max-width:440px; max-height:82vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#bbf7d0;">Browse All Shops</h3>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('all-shops-modal')">✕</button>
+      </div>
+      <input type="text" id="shop-modal-search" placeholder="Search shop name or county..." oninput="renderAllShopsModal(this.value)" style="margin-bottom:12px;" />
+      <div id="all-shops-modal-list"></div>
+    </div>
+  </div>
 
   <!-- 18+ Adult & Wellness Verification Modal -->
   <div class="modal-backdrop" id="age-gate-modal" onclick="if(event.target===this) declineAgeVerification()">
@@ -3692,40 +3704,108 @@ function setCurrency(curr) {
       );
     }
 
+    function getSortedPartnerShops() {
+      const shopLocMap = new Map();
+      ALL_PRODUCTS.forEach(p => {
+        const name = String(p.seller_shop_name || "").trim();
+        if (!name) return;
+        const loc = String(p.seller_location || "").trim();
+        if (!shopLocMap.has(name) || (!shopLocMap.get(name) && loc)) {
+          shopLocMap.set(name, loc);
+        }
+      });
+      return Array.from(shopLocMap.entries())
+        .map(([name, location]) => ({ name, location }))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    }
+
+    function openAllShopsModal() {
+      const searchIn = document.getElementById("shop-modal-search");
+      if (searchIn) searchIn.value = "";
+      renderAllShopsModal("");
+      openNativePicker("all-shops-modal");
+    }
+
+    function renderAllShopsModal(filterText = "") {
+      const listEl = document.getElementById("all-shops-modal-list");
+      if (!listEl) return;
+      const q = String(filterText || "").trim().toLowerCase();
+      const partnerShops = getSortedPartnerShops();
+      const rows = [];
+
+      if (!q || "all shops".includes(q)) {
+        rows.push(`
+          <div class="native-option-item ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}"
+            onclick="closeNativePicker('all-shops-modal'); onlyMyCityFilter=false; setSellerShopFilter('all');">
+            <span>All Shops (Show Everything)</span>
+          </div>
+        `);
+      }
+
+      if (!q || "official @king_wader".includes(q) || "king_wader".includes(q)) {
+        rows.push(`
+          <div class="native-option-item ${activeSellerShop === "official" ? "active" : ""}"
+            onclick="closeNativePicker('all-shops-modal'); setSellerShopFilter('official');">
+            <span style="display:inline-flex;align-items:center;gap:7px;">${SVG_CROWN_SM} Official @king_wader</span>
+          </div>
+        `);
+      }
+
+      partnerShops.forEach(({ name, location }) => {
+        if (q && !name.toLowerCase().includes(q) && !location.toLowerCase().includes(q)) return;
+        const safeAttr = escapeHTML(name).replace(/'/g, "\\'");
+        const locBadge = location ? `<small style="color:#9eb5a7; font-weight:600; margin-left:6px;">• ${escapeHTML(location)}</small>` : "";
+        rows.push(`
+          <div class="native-option-item ${activeSellerShop === name ? "active" : ""}"
+            onclick="closeNativePicker('all-shops-modal'); setSellerShopFilter('${safeAttr}');">
+            <span style="display:inline-flex;align-items:center;gap:7px;">${SVG_SHOP_SM} ${escapeHTML(name)}${locBadge}</span>
+          </div>
+        `);
+      });
+
+      listEl.innerHTML = rows.length
+        ? rows.join("")
+        : `<div style="text-align:center; color:var(--text-muted); padding:1.5rem 0;">No shops match "${escapeHTML(filterText)}".</div>`;
+    }
+
     function renderSellerPills() {
       const wrap = document.getElementById("seller-spot-pills");
       if (!wrap) return;
 
-      const partnerShops = Array.from(
-        new Set(
-          ALL_PRODUCTS
-            .map(p => String(p.seller_shop_name || "").trim())
-            .filter(Boolean)
-        )
-      );
-
-      if (activeSellerShop !== "all" && activeSellerShop !== "official" && !partnerShops.includes(activeSellerShop)) {
+      const partnerShops = getSortedPartnerShops();
+      if (
+        activeSellerShop !== "all" &&
+        activeSellerShop !== "official" &&
+        !partnerShops.some(s => s.name === activeSellerShop)
+      ) {
         activeSellerShop = "all";
       }
+
+      const totalShopCount = partnerShops.length + 1; // +1 for Official @king_wader
+      const isShopFiltered = activeSellerShop !== "all";
+      const shopBtnLabel = !isShopFiltered
+        ? `All Shops (${totalShopCount})`
+        : activeSellerShop === "official"
+          ? "Official @king_wader"
+          : activeSellerShop;
+      const shopBtnIcon = activeSellerShop === "official" ? SVG_CROWN_SM : SVG_SHOP_SM;
 
       const savedCounty = (document.getElementById("cust-county")?.value || "").trim();
       const nearMeLabel = savedCounty ? `Near Me (${escapeHTML(savedCounty)})` : "Near Me";
 
       wrap.style.display = "flex";
-      const pills = [
-        `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Shops:</span>`,
-        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Shops</button>`,
-        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter(this)">${SVG_PIN_SM} ${nearMeLabel}</button>`,
-        savedCounty ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; font-size:0.72rem;" title="Change County" onclick="_pendingNearMeAfterPick=true; openCountyVerificationModal()">✎</button>` : "",
-        `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
-        ...partnerShops.map(shop => {
-          const safeAttr = escapeHTML(shop).replace(/'/g, "\\'");
-          const isAct = activeSellerShop === shop;
-          return `<button type="button" class="seller-pill-btn ${isAct ? "active" : ""}" onclick="setSellerShopFilter('${safeAttr}')">${SVG_SHOP_SM} ${escapeHTML(shop)}</button>`;
-        })
-      ];
-      wrap.innerHTML = pills.join("");
+      wrap.innerHTML = `
+        <button type="button" class="seller-pill-btn active" onclick="openAllShopsModal()">
+          ${shopBtnIcon}
+          <span>${escapeHTML(shopBtnLabel)}</span>
+          <span style="font-size:0.75rem; opacity:0.9;">▾</span>
+        </button>
+        ${isShopFiltered ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; border-color:rgba(255,255,255,0.22); color:#9eb5a7;" title="Show All Shops" onclick="setSellerShopFilter('all')">✕</button>` : ""}
+        <button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter(this)">${SVG_PIN_SM} ${nearMeLabel}</button>
+        ${savedCounty ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; font-size:0.72rem;" title="Change County" onclick="_pendingNearMeAfterPick=true; openCountyVerificationModal()">✎</button>` : ""}
+      `;
     }
+
     let activeSize = null;
     let selectedPayMethod = "mpesa";
     let activeColor = "";
