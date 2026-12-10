@@ -4582,6 +4582,9 @@ function updatePaymentEligibility() {
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.style.opacity = "1";
+            submitBtn.textContent = selectedPayMethod === "pod"
+              ? "Confirm Pay on Delivery Order"
+              : "Pay Now (M-Pesa, Airtel, Bank & Card)";
           }
           if (pickupLbl) {
             pickupLbl.textContent = `I'll collect at ${surchargeOrigin || "Seller's"} Hub / Stage instead (Waives regional transport fee)`;
