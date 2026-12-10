@@ -2228,9 +2228,9 @@
           Tip: Remember or Screenshot this PIN + exact Name to track your order anytime.
         </div>
 
-        <input type="hidden" id="cust-county" value="Kisumu" />
+        <input type="hidden" id="cust-county" value="" />
         <button type="button" class="native-picker-btn" onclick="openCountyVerificationModal()">
-          <span id="selected-county-label">Kisumu County</span>
+          <span id="selected-county-label">Select Delivery County (47)</span>
           <span>▾</span>
         </button>
         <input type="text" id="cust-city" placeholder="Town / Estate / Area (e.g. Milimani, Westlands, Nyali)" required />
@@ -4628,8 +4628,8 @@ function updatePaymentEligibility() {
         if (el) el.value = "";
       });
 
-      document.getElementById("cust-county").value = "Kisumu";
-      document.getElementById("selected-county-label").textContent = "Kisumu County";
+      document.getElementById("cust-county").value = "";
+      document.getElementById("selected-county-label").textContent = "Select Delivery County (47)";
 
       updateClearProfileBtnVisibility();
       updatePaymentEligibility();
