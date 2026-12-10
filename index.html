@@ -3583,10 +3583,90 @@ function setCurrency(curr) {
       renderProducts();
     }
     
-    function toggleMyCityFilter() {
-      onlyMyCityFilter = !onlyMyCityFilter;
+    let _pendingNearMeAfterPick = false;
+
+    function detectNearestKeCountyFromCoords(lat, lon) {
+      const toRad = d => (d * Math.PI) / 180;
+      let bestKey = null;
+      let bestKm = Infinity;
+      for (const [key, [clat, clon]] of Object.entries(KENYA_COUNTY_COORDS)) {
+        const dLat = toRad(clat - lat);
+        const dLon = toRad(clon - lon);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(clat)) * Math.sin(dLon / 2) ** 2;
+        const km = 6371.0 * 2 * Math.asin(Math.sqrt(a));
+        if (km < bestKm) {
+          bestKm = km;
+          bestKey = key;
+        }
+      }
+      if (!bestKey || bestKm > 160) return null;
+      const verified = verifyKenyaCountyInput(bestKey);
+      return verified.matches[0]?.name || null;
+    }
+
+    function applyDetectedBuyerCounty(countyName, enableFilter = true) {
+      const cIn = document.getElementById("cust-county");
+      const cLbl = document.getElementById("selected-county-label");
+      if (cIn) cIn.value = countyName;
+      if (cLbl) cLbl.textContent = `${countyName} County`;
+      try {
+        const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "{}");
+        saved.county = countyName;
+        localStorage.setItem("wader_buyer_profile_v1", JSON.stringify(saved));
+        updateClearProfileBtnVisibility();
+      } catch (e) {}
+      if (enableFilter) onlyMyCityFilter = true;
       renderSellerPills();
       renderProducts();
+    }
+
+    function toggleMyCityFilter(btnEl) {
+      const currentCounty = (document.getElementById("cust-county")?.value || "").trim();
+      if (currentCounty) {
+        onlyMyCityFilter = !onlyMyCityFilter;
+        renderSellerPills();
+        renderProducts();
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        _pendingNearMeAfterPick = true;
+        showWaderToast("Select your county to see drops near you.");
+        openCountyVerificationModal();
+        return;
+      }
+
+      const origHtml = btnEl ? btnEl.innerHTML : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `${SVG_PIN_SM} Detecting location...`;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (btnEl) btnEl.disabled = false;
+          const detected = detectNearestKeCountyFromCoords(pos.coords.latitude, pos.coords.longitude);
+          if (detected) {
+            applyDetectedBuyerCounty(detected, true);
+            showWaderToast(`📍 Location set to ${detected} County!`);
+          } else {
+            if (btnEl) btnEl.innerHTML = origHtml;
+            _pendingNearMeAfterPick = true;
+            showWaderToast("Pick your Kenyan delivery county below.");
+            openCountyVerificationModal();
+          }
+        },
+        () => {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+          }
+          _pendingNearMeAfterPick = true;
+          showWaderToast("Location permission off — choose your county below.");
+          openCountyVerificationModal();
+        },
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
+      );
     }
 
     function renderSellerPills() {
@@ -3601,22 +3681,19 @@ function setCurrency(curr) {
         )
       );
 
-      if (partnerShops.length === 0) {
-        activeSellerShop = "all";
-        wrap.style.display = "none";
-        wrap.innerHTML = "";
-        return;
-      }
-
       if (activeSellerShop !== "all" && activeSellerShop !== "official" && !partnerShops.includes(activeSellerShop)) {
         activeSellerShop = "all";
-  }
+      }
+
+      const savedCounty = (document.getElementById("cust-county")?.value || "").trim();
+      const nearMeLabel = savedCounty ? `Near Me (${escapeHTML(savedCounty)})` : "Near Me";
 
       wrap.style.display = "flex";
       const pills = [
         `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Shops:</span>`,
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" && !onlyMyCityFilter ? "active" : ""}" onclick="onlyMyCityFilter=false; setSellerShopFilter('all')">All Shops</button>`,
-        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter()">${SVG_PIN_SM} Near Me (${escapeHTML(document.getElementById('cust-county')?.value || 'Kisumu')})</button>`,
+        `<button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter(this)">${SVG_PIN_SM} ${nearMeLabel}</button>`,
+        savedCounty ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; font-size:0.72rem;" title="Change County" onclick="_pendingNearMeAfterPick=true; openCountyVerificationModal()">✎</button>` : "",
         `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
         ...partnerShops.map(shop => {
           const safeAttr = escapeHTML(shop).replace(/'/g, "\\'");
