@@ -39,6 +39,146 @@
       --text-muted: #9eb3a7;
       --border: rgba(255, 255, 255, 0.12);
     }
+    /* --- 3-Mode Storefront Theme System (Original Forest | Midnight Dark | Crisp Daylight) --- */
+    html[data-theme="dark"] {
+      --bg-dark: #050709;
+      --bg-card: rgba(16, 19, 24, 0.88);
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    html[data-theme="dark"] body {
+      background: radial-gradient(circle at top left, #11161f 0%, #050709 65%) !important;
+    }
+    html[data-theme="dark"] header {
+      background: rgba(5, 7, 9, 0.88);
+    }
+    html[data-theme="dark"] .promo-top-bar {
+      background: linear-gradient(90deg, #050709 0%, #111827 50%, #050709 100%);
+    }
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .modal,
+    html[data-theme="dark"] .cart-drawer,
+    html[data-theme="dark"] #wader-community-section {
+      background: linear-gradient(180deg, #11141a 0%, #090b0f 100%);
+      border-color: rgba(34, 197, 94, 0.32);
+    }
+    html[data-theme="dark"] .wc-card,
+    html[data-theme="dark"] .cart-row,
+    html[data-theme="dark"] .native-picker-btn,
+    html[data-theme="dark"] .native-option-item,
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select {
+      background: #0a0d12;
+      color: #f8fafc;
+    }
+
+    html[data-theme="light"] {
+      --bg-dark: #f2f7f4;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --accent: #129454;
+      --accent-hover: #0e7a45;
+      --text-main: #0b1f15;
+      --text-muted: #476355;
+      --border: rgba(11, 31, 21, 0.14);
+    }
+    html[data-theme="light"] body {
+      background: radial-gradient(circle at top left, #e2f2ea 0%, #f5faf7 65%) !important;
+      color: #0b1f15;
+    }
+    html[data-theme="light"] .weather-glow-layer {
+      opacity: 0.16 !important;
+    }
+    html[data-theme="light"] .scripture-bg {
+      opacity: 0.055;
+      color: #0b1f15;
+    }
+    html[data-theme="light"] .promo-top-bar {
+      background: linear-gradient(90deg, #0c2b1c 0%, #145335 50%, #0c2b1c 100%);
+      color: #ecfdf5;
+    }
+    html[data-theme="light"] header {
+      background: rgba(242, 247, 244, 0.88);
+      border-bottom: 1px solid rgba(11, 31, 21, 0.12);
+    }
+    html[data-theme="light"] .card,
+    html[data-theme="light"] .creator-card,
+    html[data-theme="light"] .modal,
+    html[data-theme="light"] .cart-drawer,
+    html[data-theme="light"] #wader-community-section {
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbf9 100%);
+      border-color: rgba(18, 148, 84, 0.28);
+      box-shadow: 0 10px 28px rgba(11, 31, 21, 0.08), inset 0 1px 0 #ffffff;
+    }
+    html[data-theme="light"] .card-img {
+      background: #e6f0eb;
+    }
+    html[data-theme="light"] .tag-pill {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0b1f15;
+      border-color: rgba(11, 31, 21, 0.16);
+    }
+    html[data-theme="light"] .wc-card,
+    html[data-theme="light"] .cart-row,
+    html[data-theme="light"] .native-picker-btn,
+    html[data-theme="light"] .native-option-item,
+    html[data-theme="light"] .verse-box,
+    html[data-theme="light"] .filter-btn:not(.active):not(.adult-dept),
+    html[data-theme="light"] .seller-pill-btn:not(.active),
+    html[data-theme="light"] input,
+    html[data-theme="light"] select,
+    html[data-theme="light"] #wader-community-section .wc-input,
+    html[data-theme="light"] #wader-community-section .wc-input-verify {
+      background: #ffffff;
+      color: #0b1f15;
+      border-color: rgba(11, 31, 21, 0.18);
+    }
+    html[data-theme="light"] #wader-community-section .wc-title,
+    html[data-theme="light"] #wader-community-section .wc-card-body,
+    html[data-theme="light"] .modal h2,
+    html[data-theme="light"] .modal h3 {
+      color: #0b1f15 !important;
+    }
+    html[data-theme="light"] #wader-community-section .wc-card-header,
+    html[data-theme="light"] .seller-pill-btn:not(.active) {
+      color: #0e7a45;
+    }
+    html[data-theme="light"] #curr-switch {
+      background: #ffffff !important;
+      border-color: rgba(18, 148, 84, 0.35) !important;
+    }
+    html[data-theme="light"] #hero-title {
+      -webkit-text-stroke-color: #c81e45;
+      filter: drop-shadow(0 2px 10px rgba(200, 30, 69, 0.22));
+    }
+
+    .theme-cycle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(24, 178, 103, 0.15);
+      color: var(--accent);
+      border: 1.5px solid rgba(24, 178, 103, 0.38);
+      padding: 0.3rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .theme-cycle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #25e080;
+      box-shadow: 0 0 12px rgba(37, 224, 128, 0.4);
+    }
+    .theme-cycle-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }    
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
