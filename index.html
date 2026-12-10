@@ -3026,6 +3026,16 @@
     const val = itemEl.dataset.val;
     document.getElementById("cust-county").value = val;
     document.getElementById("selected-county-label").textContent = `${val} County`;
+    if (_pendingNearMeAfterPick) {
+      onlyMyCityFilter = true;
+      _pendingNearMeAfterPick = false;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem("wader_buyer_profile_v1") || "{}");
+      saved.county = val;
+      localStorage.setItem("wader_buyer_profile_v1", JSON.stringify(saved));
+      updateClearProfileBtnVisibility();
+    } catch (e) {}
     closeNativePicker("county-picker-modal");
     renderSellerPills();
     renderProducts();
@@ -4067,9 +4077,9 @@ function setCurrency(curr) {
         (item.seller_location || "").toLowerCase().includes(query) ||
         `#${item.dropNumber}`.includes(query) ||
         item.dropNumber === query;
-      const buyerLoc = `${document.getElementById("cust-city")?.value || ""} ${document.getElementById("cust-county")?.value || "Kisumu"}`.toLowerCase();
-      const itemOrigin = getProductOriginRegion(item).toLowerCase();
-      const matchesCity = !onlyMyCityFilter || isBuyerInAllowedRegions(item, document.getElementById("cust-county")?.value || "Kisumu", document.getElementById("cust-city")?.value || "").inRegion;      
+      const activeCounty = (document.getElementById("cust-county")?.value || "").trim();
+      const activeCity = (document.getElementById("cust-city")?.value || "").trim();
+      const matchesCity = !onlyMyCityFilter || !activeCounty || isBuyerInAllowedRegions(item, activeCounty, activeCity).inRegion;      
       return matchesDept && matchesSub && matchesSeller && matchesCity && matchesQuery;
     });
       if (filtered.length === 0) {
@@ -4392,7 +4402,7 @@ function updatePaymentEligibility() {
 
     function getCheckoutTotals() {
       const countyEl = document.getElementById("cust-county");
-      const county = countyEl ? countyEl.value : "Kisumu";
+      const county = (countyEl && countyEl.value.trim()) ? countyEl.value.trim() : "Nairobi";
       const city = (document.getElementById("cust-city")?.value || "").trim();
       const pickupMode = document.getElementById("cust-pickup-toggle")?.checked ? "pickup" : "delivery";
 
