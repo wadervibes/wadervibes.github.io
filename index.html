@@ -1922,10 +1922,6 @@
           <circle cx="18" cy="20" r="1.6" />
           <path d="M2.5 4h2.8l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.5-1.2L20.8 7H6" />
         </svg>
-      </button>
-      <button type="button" id="theme-cycle-btn" class="theme-cycle-btn" onclick="cycleStoreTheme()" title="Switch Theme: Original, Dark, or Light" aria-label="Switch Theme">
-        <span id="theme-cycle-icon" style="display:inline-flex;align-items:center;"></span>
-        <span id="theme-cycle-label">Original</span>
       </button>      
       <div id="curr-switch" style="display:inline-flex;background:rgba(7,19,13,.9);border:1px solid rgba(24,178,103,.35);border-radius:999px;padding:2px;">
         <button type="button" id="btn-kes" onclick="setCurrency('KES')" style="background:#18b267;color:#04110a;border:none;border-radius:999px;padding:.2rem .6rem;font-size:.75rem;font-weight:800;cursor:pointer;">KES</button>
@@ -1933,6 +1929,13 @@
       </div>
     </div>
   </header>
+
+  <div class="sub-header-theme-row">
+    <button type="button" id="theme-cycle-btn" class="theme-cycle-btn" onclick="cycleStoreTheme()" title="Switch Theme: Original, Dark, or Light" aria-label="Switch Theme">
+      <span id="theme-cycle-icon" style="display:inline-flex;align-items:center;"></span>
+      <span id="theme-cycle-label">Original</span>
+    </button>
+  </div>
 
   <section class="hero">
     <span class="pov-pill">@KING_WADER OFFICIAL DROP HUB</span>
