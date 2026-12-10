@@ -2269,8 +2269,21 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(37,224,128,0.75));"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2.5 4h2.8l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.5-1.2L20.8 7H6"/></svg>
           Your @king_wader Bag
         </h2>
-        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeCartDrawer()">✕</button>
+        <div style="display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" id="clear-bag-btn" onclick="clearFullBag()" style="display:none; background:rgba(220,38,38,0.16); border:1px solid rgba(248,113,113,0.45); color:#fca5a5; border-radius:8px; padding:4px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;">Clear All</button>
+          <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeCartDrawer()">✕</button>
+        </div>
       </div>
+
+      <!-- Search Bag & Quick-Add Drops -->
+      <div style="margin-top:0.75rem; position:relative;">
+        <input type="text" id="bag-search-input" placeholder="Search items in bag or + add a drop..."
+          oninput="renderCartDrawer()" autocomplete="off"
+          style="margin-bottom:0; padding:0.55rem 2rem 0.55rem 0.8rem; font-size:0.82rem; background:#04110a; border:1px solid rgba(37,224,128,0.35);" />
+        <button type="button" id="bag-search-clear" onclick="document.getElementById('bag-search-input').value=''; renderCartDrawer();"
+          style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#9eb5a7; font-size:0.85rem; cursor:pointer; padding:2px 4px;">✕</button>
+      </div>
+
       <div class="cart-items-scroll" id="cart-items-list"></div>
       <div style="border-top:1px solid var(--border); padding-top:0.85rem;">
         <div style="display:flex; justify-content:space-between; font-size:0.95rem; font-weight:800; margin-bottom:0.75rem;">
@@ -2595,6 +2608,8 @@
       showWaderToast(`Added ${item.title} (${size}) to your bag!`);
     }
 
+    let editingBagIdx = null;
+
     function updateBagItemQty(idx, delta) {
       if (!WADER_BAG[idx]) return;
       const entry = WADER_BAG[idx];
@@ -2607,8 +2622,71 @@
         return;
       }
       entry.qty += delta;
-      if (entry.qty <= 0) WADER_BAG.splice(idx, 1);
+      if (entry.qty <= 0) {
+        WADER_BAG.splice(idx, 1);
+        if (editingBagIdx === idx) editingBagIdx = null;
+      }
       saveBagState();
+      renderCartDrawer();
+    }
+
+    function removeBagItem(idx) {
+      const removed = WADER_BAG[idx];
+      if (!removed) return;
+      WADER_BAG.splice(idx, 1);
+      if (editingBagIdx === idx) editingBagIdx = null;
+      saveBagState();
+      renderCartDrawer();
+      showWaderToast(`Removed ${removed.title} from bag.`);
+    }
+
+    function clearFullBag() {
+      WADER_BAG = [];
+      editingBagIdx = null;
+      saveBagState();
+      renderCartDrawer();
+      showWaderToast("Shopping bag cleared.");
+    }
+
+    function toggleEditBagItem(idx) {
+      editingBagIdx = editingBagIdx === idx ? null : idx;
+      renderCartDrawer();
+    }
+
+    function updateBagItemVariant(idx, newSize, newColor) {
+      const entry = WADER_BAG[idx];
+      if (!entry) return;
+      const liveProd = ALL_PRODUCTS.find(p => Number(p.id) === Number(entry.id));
+      const updatedSize = newSize || entry.size;
+      const updatedColor = newColor !== undefined ? newColor : entry.color;
+
+      let updatedImg = entry.image_url;
+      if (liveProd && updatedColor) {
+        const variants = normalizeColorVariants(liveProd);
+        const match = variants.find(v => v.name === updatedColor);
+        if (match && match.image_url) updatedImg = match.image_url;
+      }
+
+      const dupIdx = WADER_BAG.findIndex((x, i) =>
+        i !== idx && x.id === entry.id && x.size === updatedSize && x.color === updatedColor
+      );
+      if (dupIdx >= 0) {
+        WADER_BAG[dupIdx].qty += entry.qty;
+        WADER_BAG.splice(idx, 1);
+        editingBagIdx = null;
+      } else {
+        entry.size = updatedSize;
+        entry.color = updatedColor;
+        entry.image_url = updatedImg;
+      }
+      saveBagState();
+      renderCartDrawer();
+    }
+
+    function quickAddFromBagSearch(productId) {
+      const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
+      if (!item) return;
+      addItemToBag(item);
       renderCartDrawer();
     }
 
@@ -2616,18 +2694,63 @@
       const listEl = document.getElementById("cart-items-list");
       const subEl = document.getElementById("cart-drawer-subtotal");
       const btnEl = document.getElementById("checkout-bag-btn");
+      const clearBtn = document.getElementById("clear-bag-btn");
+      const searchInput = document.getElementById("bag-search-input");
+      const searchClear = document.getElementById("bag-search-clear");
       if (!listEl) return;
 
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      if (searchClear) searchClear.style.display = q ? "block" : "none";
+      if (clearBtn) clearBtn.style.display = WADER_BAG.length > 0 ? "inline-block" : "none";
+
+      const subtotalUsd = WADER_BAG.reduce((sum, x) => sum + (x.price_usd * x.qty), 0);
+      if (subEl) subEl.textContent = formatPrice(subtotalUsd);
+      if (btnEl) btnEl.disabled = WADER_BAG.length === 0;
+
+      let quickAddHtml = "";
+      if (q) {
+        const catalogMatches = ALL_PRODUCTS.filter(p => {
+          const isAffiliate = Boolean((p.affiliate_url || p.external_url || "").trim());
+          const inStock = Number(p.stock_quantity ?? 7) > 0;
+          const adultOk = !(Boolean(p.is_adult) || isAdultFlag(inferCategory(p))) || isAgeVerified;
+          if (isAffiliate || !inStock || !adultOk) return false;
+          return (p.title || "").toLowerCase().includes(q) ||
+                 (p.seller_shop_name || "").toLowerCase().includes(q) ||
+                 inferCategory(p).toLowerCase().includes(q);
+        }).slice(0, 4);
+
+        if (catalogMatches.length > 0) {
+          quickAddHtml = `
+            <div style="background:rgba(24,178,103,0.08); border:1px dashed rgba(37,224,128,0.4); border-radius:11px; padding:8px 10px;">
+              <div style="font-size:0.7rem; font-weight:800; color:#7ef9d0; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">+ Quick Add to Bag</div>
+              ${catalogMatches.map(p => `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid rgba(255,255,255,0.06);">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:0.8rem; font-weight:700; color:#e8f5ee; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(p.title)}</div>
+                    <div style="font-size:0.72rem; color:#7ef9d0; font-weight:800;">${formatPrice(p.price_usd || 0)}</div>
+                  </div>
+                  <button type="button" onclick="quickAddFromBagSearch(${Number(p.id)})"
+                    style="background:#18b267; color:#04110a; border:none; border-radius:7px; padding:4px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">+ Add</button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
+
       if (!WADER_BAG.length) {
-        listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:2.5rem 1rem;">Your bag is empty. Tap <strong>+ Bag</strong> on any drop to bundle items!</div>`;
-        if (subEl) subEl.textContent = formatPrice(0);
-        if (btnEl) btnEl.disabled = true;
+        listEl.innerHTML = quickAddHtml || `<div style="text-align:center; color:var(--text-muted); padding:2.5rem 1rem;">Your bag is empty. Search above or tap <strong>+ Bag</strong> on any drop to bundle items!</div>`;
         return;
       }
 
-      if (btnEl) btnEl.disabled = false;
-      const subtotalUsd = WADER_BAG.reduce((sum, x) => sum + (x.price_usd * x.qty), 0);
-      if (subEl) subEl.textContent = formatPrice(subtotalUsd);
+      const filteredBag = WADER_BAG
+        .map((x, idx) => ({ x, idx }))
+        .filter(({ x }) => !q ||
+          (x.title || "").toLowerCase().includes(q) ||
+          (x.size || "").toLowerCase().includes(q) ||
+          (x.color || "").toLowerCase().includes(q) ||
+          (x.seller_shop_name || "").toLowerCase().includes(q)
+        );
 
       const officialSubUsd = WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + (x.price_usd * x.qty), 0);
       const hubs = Array.from(new Set(WADER_BAG.map(x => getProductOriginRegion(x) || "Nationwide Hub")));
@@ -2643,21 +2766,67 @@
         ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); color:#fde68a; font-size:0.73rem;">📍 Multi-Hub Bag (${hubs.map(escapeHTML).join(" + ")}) — ${hubBreakdown}</div>`
         : "";
 
-      listEl.innerHTML = freeBarHtml + hubNoteHtml + WADER_BAG.map((x, idx) => `
-        <div class="cart-row">
-          ${sanitizeHttpUrl(x.image_url) ? `<img src="${escapeHTML(sanitizeHttpUrl(x.image_url))}" alt="${escapeHTML(x.title)}" />` : ""}
-          <div style="flex:1; min-width:0;">
-            <div style="font-size:0.86rem; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(x.title)}</div>
-            <div style="font-size:0.74rem; color:var(--text-muted);">${x.color ? `${escapeHTML(x.color)} • ` : ""}Size: ${escapeHTML(x.size)}</div>
-            <div style="font-size:0.82rem; font-weight:800; color:var(--accent); margin-top:2px;">${formatPrice(x.price_usd * x.qty)}</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" onclick="updateBagItemQty(${idx}, -1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">−</button>
-            <span style="font-size:0.82rem; font-weight:800; min-width:16px; text-align:center;">${x.qty}</span>
-            <button type="button" onclick="updateBagItemQty(${idx}, 1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">+</button>
-          </div>
-        </div>
-      `).join("");
+      const bagRowsHtml = filteredBag.length
+        ? filteredBag.map(({ x, idx }) => {
+            const liveProd = ALL_PRODUCTS.find(p => Number(p.id) === Number(x.id));
+            const availSizes = liveProd && Array.isArray(liveProd.sizes) && liveProd.sizes.length ? liveProd.sizes : [x.size || "Standard"];
+            const availColors = liveProd ? normalizeColorVariants(liveProd) : [];
+            const isEditing = editingBagIdx === idx;
+            const canEditVariants = availSizes.length > 1 || availColors.length > 1;
+
+            const editDrawerHtml = isEditing ? `
+              <div style="width:100%; margin-top:8px; padding-top:8px; border-top:1px solid rgba(37,224,128,0.22); display:flex; flex-direction:column; gap:6px;">
+                ${availSizes.length > 1 ? `
+                  <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                    <span style="font-size:0.7rem; color:#9eb5a7; margin-right:4px;">Size:</span>
+                    ${availSizes.map(sz => `
+                      <button type="button" onclick="updateBagItemVariant(${idx}, '${escapeHTML(sz).replace(/'/g, "\\'")}', undefined)"
+                        style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:700; cursor:pointer;
+                        border:1px solid ${sz === x.size ? "#25e080" : "var(--border)"};
+                        background:${sz === x.size ? "rgba(24,178,103,0.22)" : "#0b2215"};
+                        color:${sz === x.size ? "#7ef9d0" : "#e8f5ee"};">${escapeHTML(sz)}</button>
+                    `).join("")}
+                  </div>
+                ` : ""}
+                ${availColors.length > 1 ? `
+                  <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                    <span style="font-size:0.7rem; color:#9eb5a7; margin-right:4px;">Color:</span>
+                    ${availColors.map(v => `
+                      <button type="button" onclick="updateBagItemVariant(${idx}, undefined, '${escapeHTML(v.name).replace(/'/g, "\\'")}')"
+                        style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:700; cursor:pointer;
+                        border:1px solid ${v.name === x.color ? "#25e080" : "var(--border)"};
+                        background:${v.name === x.color ? "rgba(24,178,103,0.22)" : "#0b2215"};
+                        color:${v.name === x.color ? "#7ef9d0" : "#e8f5ee"};">${escapeHTML(v.name)}</button>
+                    `).join("")}
+                  </div>
+                ` : ""}
+              </div>
+            ` : "";
+
+            return `
+              <div class="cart-row" style="flex-wrap:wrap;">
+                ${sanitizeHttpUrl(x.image_url) ? `<img src="${escapeHTML(sanitizeHttpUrl(x.image_url))}" alt="${escapeHTML(x.title)}" />` : ""}
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:0.86rem; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(x.title)}</div>
+                  <div style="font-size:0.74rem; color:var(--text-muted);">${x.color ? `${escapeHTML(x.color)} • ` : ""}Size: ${escapeHTML(x.size)}</div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+                    <span style="font-size:0.82rem; font-weight:800; color:var(--accent);">${formatPrice(x.price_usd * x.qty)}</span>
+                    ${canEditVariants ? `<button type="button" onclick="toggleEditBagItem(${idx})" style="background:none; border:none; color:#7ef9d0; font-size:0.72rem; font-weight:800; cursor:pointer; padding:0; text-decoration:underline;">${isEditing ? "Done" : "Edit"}</button>` : ""}
+                    <button type="button" onclick="removeBagItem(${idx})" style="background:none; border:none; color:#fca5a5; font-size:0.72rem; font-weight:800; cursor:pointer; padding:0; text-decoration:underline;">Remove</button>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <button type="button" onclick="updateBagItemQty(${idx}, -1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">−</button>
+                  <span style="font-size:0.82rem; font-weight:800; min-width:16px; text-align:center;">${x.qty}</span>
+                  <button type="button" onclick="updateBagItemQty(${idx}, 1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">+</button>
+                </div>
+                ${editDrawerHtml}
+              </div>
+            `;
+          }).join("")
+        : `<div style="text-align:center; color:var(--text-muted); font-size:0.82rem; padding:1rem 0;">No items in your bag match "${escapeHTML(searchInput.value)}".</div>`;
+
+      listEl.innerHTML = freeBarHtml + hubNoteHtml + quickAddHtml + bagRowsHtml;
     }
 
     function openCartDrawer() {
