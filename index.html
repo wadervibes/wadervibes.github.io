@@ -4227,12 +4227,15 @@ function setCurrency(curr) {
       if (!wrap) return;
 
       const partnerShops = getSortedPartnerShops();
-      if (
-        activeSellerShop !== "all" &&
-        activeSellerShop !== "official" &&
-        !partnerShops.some(s => s.name === activeSellerShop)
-      ) {
-        activeSellerShop = "all";
+      if (activeSellerShop !== "all" && activeSellerShop !== "official") {
+        const matchedShop = partnerShops.find(
+          s => s.name.toLowerCase() === activeSellerShop.toLowerCase()
+        );
+        if (matchedShop) {
+          activeSellerShop = matchedShop.name;
+        } else {
+          activeSellerShop = "all";
+        }
       }
 
       const totalShopCount = partnerShops.length + 1; // +1 for Official @king_wader
