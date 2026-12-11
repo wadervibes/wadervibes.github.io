@@ -1116,7 +1116,42 @@
       color: #fecaca;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 22px rgba(239, 68, 68, 0.35);
     }
-
+    /* Floating Back-to-Top Emerald Pill */
+    #wader-back-top {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      z-index: 95;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(16, 59, 36, 0.94) 0%, rgba(4, 17, 10, 0.96) 92%);
+      border: 1.5px solid #25e080;
+      color: #7ef9d0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75), 0 0 16px rgba(37, 224, 128, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.94);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    #wader-back-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    #wader-back-top:hover {
+      background: #18b267;
+      color: #04110a;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 22px rgba(37, 224, 128, 0.65);
+    }
+    #wader-back-top:hover svg {
+      stroke: #04110a;
+    }
     /* Interactive Star Picker inside Native Rating Modal */
     .star-selector-row {
       display: flex;
