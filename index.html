@@ -5844,8 +5844,18 @@ function clearSharedDropFilter() {
   renderSellerPills();
   renderProducts();
 }
-const initialDropParam = new URLSearchParams(window.location.search).get("drop");
-if (initialDropParam && initialDropParam.trim()) {
+const urlParamsOnLoad = new URLSearchParams(window.location.search);
+const initialShopParam = urlParamsOnLoad.get("shop");
+const initialDropParam = urlParamsOnLoad.get("drop");
+
+if (initialShopParam && initialShopParam.trim()) {
+  const cleanShop = initialShopParam.trim();
+  activeSellerShop = cleanShop;
+  const banner = document.getElementById("shared-drop-banner");
+  const nameEl = document.getElementById("shared-drop-name");
+  if (nameEl) nameEl.textContent = `${cleanShop} Storefront`;
+  if (banner) banner.style.display = "block";
+} else if (initialDropParam && initialDropParam.trim()) {
   const cleanDrop = initialDropParam.trim();
   const searchInput = document.getElementById("search-input");
   const banner = document.getElementById("shared-drop-banner");
