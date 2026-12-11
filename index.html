@@ -150,7 +150,10 @@
       width: 14px;
       height: 14px;
       flex-shrink: 0;
-    }    
+    }   
+    html {
+      scroll-behavior: smooth;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -1152,10 +1155,25 @@
       position: relative;
       overflow: hidden;
     }
-    .card-img img {
+    .card-img img,
+    .card-img video {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .card:hover .card-img img,
+    .card:hover .card-img video {
+      transform: scale(1.045);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .card-img img,
+      .card-img video {
+        transition: none !important;
+        transform: none !important;
+      }
     }
     .card-img { cursor: zoom-in; }
     .zoom-hint-badge {
@@ -6456,6 +6474,39 @@ loadRatings();
     });
   });
 })();
-</script>  
+</script>
+<script>
+(function () {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const grid = document.getElementById("product-grid");
+  if (!grid) return;
+
+  grid.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const mediaBox = e.target.closest(".card-img");
+    if (!mediaBox) return;
+    const media = mediaBox.querySelector("img, video");
+    if (!media) return;
+
+    const rect = mediaBox.getBoundingClientRect();
+    const xRatio = (e.clientX - rect.left) / rect.width - 0.5;
+    const yRatio = (e.clientY - rect.top) / rect.height - 0.5;
+
+    media.style.transition = "transform 0.12s ease-out";
+    media.style.transform = `scale(1.07) translate3d(${(-xRatio * 10).toFixed(1)}px, ${(-yRatio * 10).toFixed(1)}px, 0)`;
+  });
+
+  grid.addEventListener("pointerout", (e) => {
+    const mediaBox = e.target.closest(".card-img");
+    if (!mediaBox) return;
+    const media = mediaBox.querySelector("img, video");
+    if (!media) return;
+
+    media.style.transition = "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
+    media.style.transform = "";
+  });
+})();
+</script>        
 </body>
 </html>
