@@ -2926,7 +2926,7 @@
 
             return `
               <div class="cart-row" style="flex-wrap:wrap;">
-                ${sanitizeHttpUrl(x.image_url) ? `<img src="${escapeHTML(sanitizeHttpUrl(x.image_url))}" alt="${escapeHTML(x.title)}" />` : ""}
+                ${renderMiniThumbTag(x.image_url, x.title, 54)}
                 <div style="flex:1; min-width:0;">
                   <div style="font-size:0.86rem; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(x.title)}</div>
                   <div style="font-size:0.74rem; color:var(--text-muted);">${x.color ? `${escapeHTML(x.color)} • ` : ""}Size: ${escapeHTML(x.size)}</div>
