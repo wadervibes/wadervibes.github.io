@@ -5818,7 +5818,7 @@ async function confirmBuyerDelivery(reference, btnEl) {
 }
 function copyBuyerShopShareLink(shopName, btnEl) {
   if (!shopName) return;
-  const shopUrl = `https://onrender.com{encodeURIComponent(shopName)}`;
+  const shopUrl = `https://wadervibes-core.onrender.com/shop/${encodeURIComponent(shopName)}`;
   const shareText = `Check out ${shopName}'s verified shop on Wadervibes! Nationwide Kenya delivery: ${shopUrl}`;
   navigator.clipboard.writeText(shareText).then(() => {
     if (btnEl) {
