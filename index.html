@@ -3109,18 +3109,44 @@
     const slide = lbSlides[lbIndex];
     if (!slide) return;
 
-    const img = document.getElementById("lb-main-img");
-    img.classList.remove("zoomed");
-    img.style.transformOrigin = "center center";
-    img.src = slide.image_url;
+    const stage = document.getElementById("lb-stage");
+    let img = document.getElementById("lb-main-img");
+    let vid = document.getElementById("lb-main-vid");
+    const isVid = isVideoUrl(slide.image_url);
+
+    if (isVid) {
+      if (img) img.style.display = "none";
+      if (!vid) {
+        vid = document.createElement("video");
+        vid.id = "lb-main-vid";
+        vid.controls = true;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.style.cssText = "width:100%;height:100%;object-fit:contain;background:#04110a;";
+        vid.onclick = (e) => e.stopPropagation();
+        stage.insertBefore(vid, document.getElementById("lb-next-btn"));
+      }
+      vid.style.display = "block";
+      vid.src = slide.image_url;
+    } else {
+      if (vid) { vid.pause(); vid.style.display = "none"; }
+      if (img) {
+        img.style.display = "block";
+        img.classList.remove("zoomed");
+        img.style.transformOrigin = "center center";
+        img.src = slide.image_url;
+      }
+    }
 
     const hasMultiple = lbSlides.length > 1;
     document.getElementById("lb-prev-btn").style.display = hasMultiple ? "flex" : "none";
     document.getElementById("lb-next-btn").style.display = hasMultiple ? "flex" : "none";
 
+    const actionHint = isVid ? "Demo Video" : "Tap Image to 2x Zoom";
     document.getElementById("lb-variant-tag").textContent = hasMultiple
-      ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • Tap to 2x Zoom`
-      : `Tap Image to 2x Zoom`;
+      ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
+      : actionHint;
 
     // Sync selected colorway back to the storefront card & checkout
     if (lbProduct && slide.isVariant) {
