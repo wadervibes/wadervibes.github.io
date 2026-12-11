@@ -3156,11 +3156,16 @@
     }
 
     document.getElementById("lb-thumbs").innerHTML = hasMultiple
-      ? lbSlides.map((s, i) => `
-          <img src="${escapeHTML(s.image_url)}" alt="${escapeHTML(s.name)}"
-            class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
-            onclick="lbIndex=${i}; renderLightboxSlide();" />
-        `).join("")
+      ? lbSlides.map((s, i) => isVideoUrl(s.image_url)
+          ? `<div class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
+              onclick="lbIndex=${i}; renderLightboxSlide();"
+              style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#103b24 0%,#04110a 100%);color:#7ef9d0;font-size:0.62rem;font-weight:800;border:2px solid ${i === lbIndex ? "#25e080" : "rgba(37,224,128,0.35)"};">
+              <span style="font-size:0.85rem;line-height:1;">▶</span><span>Video</span>
+            </div>`
+          : `<img src="${escapeHTML(s.image_url)}" alt="${escapeHTML(s.name)}"
+              class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
+              onclick="lbIndex=${i}; renderLightboxSlide();" />`
+        ).join("")
       : "";
   }
 
