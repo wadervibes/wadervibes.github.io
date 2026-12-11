@@ -4335,6 +4335,18 @@ function setCurrency(curr) {
       return `<img id="card-img-${Number(productId)}" src="${escapeHTML(url)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async" />`;
     }
 
+    function renderMiniThumbTag(rawUrl, title, sizePx = 54) {
+      const clean = sanitizeHttpUrl(rawUrl);
+      if (!clean) return "";
+      if (isVideoUrl(clean)) {
+        return `<div title="${escapeHTML(title)}" style="width:${sizePx}px;height:${sizePx}px;border-radius:8px;border:1px solid rgba(37,224,128,0.45);background:radial-gradient(circle at center,#103b24 0%,#04110a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;color:#7ef9d0;font-size:0.64rem;font-weight:800;letter-spacing:0.03em;">
+          <span style="font-size:0.85rem;line-height:1;">▶</span>
+          <span>Video</span>
+        </div>`;
+      }
+      return `<img src="${escapeHTML(clean)}" alt="${escapeHTML(title)}" style="width:${sizePx}px;height:${sizePx}px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;" />`;
+    }
+
     function normalizeColorVariants(item) {
       if (!Array.isArray(item.colors)) return [];
       const fallbackImg = sanitizeHttpUrl(item.image_url);
