@@ -4212,7 +4212,11 @@ function setCurrency(curr) {
         rows.push(`
           <div class="native-option-item ${activeSellerShop === name ? "active" : ""}"
             onclick="closeNativePicker('all-shops-modal'); setSellerShopFilter('${safeAttr}');">
-            <span style="display:inline-flex;align-items:center;gap:7px;">${SVG_SHOP_SM} ${escapeHTML(name)}${locBadge}</span>
+            <span style="display:inline-flex;align-items:center;gap:7px;min-width:0;flex:1;">${SVG_SHOP_SM} <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(name)}</span>${locBadge}</span>
+            <button type="button" onclick="event.stopPropagation(); copyBuyerShopShareLink('${safeAttr}', this);"
+              style="margin-left:8px;margin-right:6px;flex-shrink:0;padding:3px 9px;border-radius:999px;background:rgba(37,224,128,0.14);border:1px solid rgba(37,224,128,0.45);color:#7ef9d0;font-size:0.72rem;font-weight:800;cursor:pointer;">
+              Share
+            </button>
           </div>
         `);
       });
@@ -5812,6 +5816,20 @@ async function confirmBuyerDelivery(reference, btnEl) {
     btnEl.disabled = false;
   }
 }
+function copyBuyerShopShareLink(shopName, btnEl) {
+  if (!shopName) return;
+  const shopUrl = `https://onrender.com{encodeURIComponent(shopName)}`;
+  const shareText = `Check out ${shopName}'s verified shop on Wadervibes! Nationwide Kenya delivery: ${shopUrl}`;
+  navigator.clipboard.writeText(shareText).then(() => {
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = "Copied ✓";
+      setTimeout(() => { btnEl.textContent = orig; }, 1800);
+    }
+    showWaderToast(`✓ ${shopName} store link copied!`);
+  });
+}
+
 function shareStorefrontDrop(productId, title, verTag, btnEl) {
   const verQuery = verTag ? `?v=${encodeURIComponent(verTag)}` : "";
   const shareUrl = productId
