@@ -4068,6 +4068,13 @@ function setCurrency(curr) {
     }
     function setSellerShopFilter(shopKey) {
       activeSellerShop = shopKey;
+      const banner = document.getElementById("shared-drop-banner");
+      if (banner && banner.style.display !== "none") {
+        banner.style.display = "none";
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
       renderSellerPills();
       renderProducts();
     }
