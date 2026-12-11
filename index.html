@@ -2980,9 +2980,13 @@
       document.getElementById("modal-item-title").textContent = `Bag Checkout (${WADER_BAG.length} ${WADER_BAG.length === 1 ? "Drop" : "Drops"})`;
       document.getElementById("multi-size-total-badge").textContent = `${totalQty} items in bag`;
       document.getElementById("multi-size-list").innerHTML = WADER_BAG.map(x => `
-        <div style="display:flex; justify-content:space-between; font-size:0.8rem; padding:4px 8px; background:rgba(24,178,103,0.1); border-radius:6px;">
-          <span>${x.qty}x ${escapeHTML(x.title)} (${escapeHTML(x.size)}${x.color ? ` • ${escapeHTML(x.color)}` : ""})</span>
-          <strong>${formatPrice(x.price_usd * x.qty)}</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:9px; font-size:0.8rem; padding:6px 8px; background:rgba(24,178,103,0.1); border:1px solid rgba(37,224,128,0.22); border-radius:8px;">
+          ${renderMiniThumbTag(x.image_url, x.title, 36)}
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.qty}x ${escapeHTML(x.title)}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHTML(x.size)}${x.color ? ` • ${escapeHTML(x.color)}` : ""}</div>
+          </div>
+          <strong style="color:var(--accent); white-space:nowrap;">${formatPrice(x.price_usd * x.qty)}</strong>
         </div>
       `).join("");
 
