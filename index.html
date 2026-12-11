@@ -2524,7 +2524,7 @@
   </div>
   <div style="background:#04110a; border:1px solid #163b27; border-radius:10px; padding:10px 12px;">
     <strong style="color:#7ef9d0;">3. Pay Online or Pay When Your Rider Arrives</strong><br>
-    Pay safely online with <strong>M-Pesa, Airtel Money, Bank, Card, or Apple/Google Pay</strong> from any of the 47 counties. If an item is already in your town (marked <em>Same-Day</em>), you can also choose <strong>Pay on Delivery</strong> (M-Pesa or Cash at your door).
+    Pay safely online with <strong>M-Pesa, Airtel Money, Bank, Card, or Apple/Google Pay</strong> from any of the 47 counties. If an item is already in your town (marked <em>Same-Day</em>), you can also choose <strong>Pay on Delivery</strong> (cashless M-Pesa, Airtel, or Card at your door).
   </div>
   <div style="background:#04110a; border:1px solid #163b27; border-radius:10px; padding:10px 12px;">
     <strong style="color:#7ef9d0;">4. Save Your Name &amp; Secret PIN to Track Your Parcel</strong><br>
@@ -4791,7 +4791,7 @@ function updatePaymentEligibility() {
 
       if (selectedPayMethod === "pod") {
         hint.className = "pod-alert";
-        hint.textContent = `Pay on Delivery enabled for ${city || county}! Pay via M-Pesa or Cash when the rider arrives.`;
+        hint.textContent = `Cashless Pay on Delivery enabled for ${city || county}! Settle via M-Pesa PIN prompt, Airtel Money, or Card when the rider arrives.`;
         submitBtn.textContent = "Confirm Pay on Delivery Order";
       } else if (isPartnerOrder) {
         hint.className = "pod-alert";
