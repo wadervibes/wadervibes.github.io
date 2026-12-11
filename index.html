@@ -4643,12 +4643,10 @@ function setCurrency(curr) {
       : "";
 
     const card = document.createElement("article");
-    card.className = window.__WADER_INITIAL_RENDER_DONE__ ? "card" : "card drop-animate";
+    card.className = "card wader-reveal";
     card.dataset.productId = item.id;
     if (String(FROZEN_VIEW_PRODUCT_ID) === String(item.id)) card.classList.add("price-frozen");
-    if (!window.__WADER_INITIAL_RENDER_DONE__) {
-      card.style.animationDelay = `${Math.min(cardIdx * 35, 280)}ms`;
-    }
+    card.style.transitionDelay = `${(cardIdx % 2) * 90}ms`;
     card.addEventListener("pointerdown", () => freezeProductViewPrice(item.id));
     const safeTitle = escapeHTML(item.title);
     const safeDesc = escapeHTML(item.description || "Official @king_wader drop.");
@@ -4736,6 +4734,11 @@ function setCurrency(curr) {
       </div>
     `;
     grid.appendChild(card);
+    if (window.__WADER_SCROLL_OBSERVER__) {
+      window.__WADER_SCROLL_OBSERVER__.observe(card);
+    } else {
+      card.classList.add("revealed");
+    }      
   window.__WADER_INITIAL_RENDER_DONE__ = true;
   });
 
@@ -6426,5 +6429,33 @@ loadRatings();
   badge.addEventListener("focus", triggerNationwideSequence);
 })();
 </script>
+<script>
+(function () {
+  const revealObserver = new IntersectionObserver((entries, obs) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("revealed");
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.12,
+    rootMargin: "0px 0px -35px 0px"
+  });
+
+  window.__WADER_SCROLL_OBSERVER__ = revealObserver;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const staticTargets = document.querySelectorAll(
+      ".hero, #wader-community-section, .creator-card, .policies > div"
+    );
+    staticTargets.forEach((el, idx) => {
+      el.classList.add("wader-reveal");
+      el.style.transitionDelay = `${(idx % 3) * 80}ms`;
+      revealObserver.observe(el);
+    });
+  });
+})();
+</script>  
 </body>
 </html>
