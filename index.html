@@ -2681,7 +2681,27 @@
     </div>
   </div>
   <div id="wader-toast" role="status" aria-live="polite"></div>
+  <button type="button" id="wader-back-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to Top">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    <span>Top</span>
+  </button>
 
+  <script>
+  (function () {
+    const topBtn = document.getElementById("wader-back-top");
+    if (!topBtn) return;
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          topBtn.classList.toggle("visible", window.scrollY > 420);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }, { passive: true });
+  })();
+  </script>
   <!-- Paystack Inline Checkout Script -->
   <script src="https://js.paystack.co/v1/inline.js"></script>
   <script>
