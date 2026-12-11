@@ -4244,12 +4244,14 @@ function setCurrency(curr) {
 
       const totalShopCount = partnerShops.length + 1; // +1 for Official @king_wader
       const isShopFiltered = activeSellerShop !== "all";
+      const isPartnerShop = isShopFiltered && activeSellerShop !== "official";
       const shopBtnLabel = !isShopFiltered
         ? `All Shops (${totalShopCount})`
         : activeSellerShop === "official"
           ? "Official @king_wader"
           : activeSellerShop;
       const shopBtnIcon = activeSellerShop === "official" ? SVG_CROWN_SM : SVG_SHOP_SM;
+      const safeShopAttr = escapeHTML(activeSellerShop).replace(/'/g, "\\'");
 
       const savedCounty = (document.getElementById("cust-county")?.value || "").trim();
       const nearMeLabel = savedCounty ? `Near Me (${escapeHTML(savedCounty)})` : "Near Me";
@@ -4261,6 +4263,12 @@ function setCurrency(curr) {
           <span>${escapeHTML(shopBtnLabel)}</span>
           <span style="font-size:0.75rem; opacity:0.9;">▾</span>
         </button>
+        ${isPartnerShop ? `
+          <button type="button" class="seller-pill-btn" style="padding:0.36rem 0.72rem; border-color:#25e080; color:#7ef9d0;" title="Copy Storefront Bio Link" onclick="copyBuyerShopShareLink('${safeShopAttr}', this)">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Share</span>
+          </button>
+        ` : ""}
         ${isShopFiltered ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; border-color:rgba(255,255,255,0.22); color:#9eb5a7;" title="Show All Shops" onclick="setSellerShopFilter('all')">✕</button>` : ""}
         <button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter(this)">${SVG_PIN_SM} ${nearMeLabel}</button>
         ${savedCounty ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; font-size:0.72rem;" title="Change County" onclick="_pendingNearMeAfterPick=true; openCountyVerificationModal()">✎</button>` : ""}
