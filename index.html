@@ -5144,8 +5144,9 @@ function updatePaymentEligibility() {
         rebateUsd: freeWaiverUsd, regionalSurchargeUsd, totalShippingUsd, maxKm, surchargeOrigin,
         blockedItems, finalTotalUsd, qualifiesFree, orderTitle
       };
-  
-      function _isPartnerSellerItem(product) {
+    }
+
+    function _isPartnerSellerItem(product) {
         if (!product) return false;
         if (product.seller_id !== null && product.seller_id !== undefined && String(product.seller_id) !== "") return true;
         if (String(product.seller_shop_name || "").trim() !== "") return true;
