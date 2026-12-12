@@ -4967,14 +4967,35 @@ function updatePaymentEligibility() {
       releaseFrozenViewPrice();
       document.getElementById("checkout-modal").classList.remove("active");
     });
-    // Distance & Free-Delivery Pricing (USD base — auto-converts to KES)
-    const FREE_DELIVERY_THRESHOLD_USD = 25; // Orders >= $25 (~KES 3,250) unlock 100% Free Delivery
-    const BASE_BAKED_DELIVERY_USD = 1.75;   // Halved long-distance delivery (~KES 230) baked into item price
+    // Pure Product Price + Fair Distance Delivery from Kisumu Hub (USD base — auto-converts to KES)
+    const FREE_DELIVERY_THRESHOLD_USD = 25;   // Official orders >= $25 (~KES 3,250) unlock free delivery waiver
+    const MAX_FREE_SHIPPING_WAIVER_USD = 2.70; // Covers 100% of Kisumu, Western, Rift & Nairobi (~KES 350)
 
-    function getDistanceDeliveryUsd(county) {
-      if (county === "Kisumu") return 1.00; // Halved local Kisumu rider (~KES 130)
-      if (["Kisii", "Kakamega", "Uasin Gishu"].includes(county)) return 1.38; // Halved Western/Rift shuttle (~KES 180)
-      return BASE_BAKED_DELIVERY_USD; // Halved Nairobi, Mombasa & long-distance (~KES 230)
+    function getOfficialDistanceDeliveryUsd(county, officialQty = 1, pickupMode = "delivery") {
+      if (String(pickupMode).toLowerCase() === "pickup") return 0.0;
+      const c = String(county || "").trim();
+      let baseUsd = 3.85; // Coast & Far North (~KES 500)
+      if (c === "Kisumu") {
+        baseUsd = 1.00; // Local Kisumu rider (~KES 130)
+      } else if ([
+        "Siaya", "Vihiga", "Homa Bay", "Kakamega", "Kisii",
+        "Nyamira", "Kericho", "Bomet", "Bungoma", "Busia", "Nandi"
+      ].includes(c)) {
+        baseUsd = 1.90; // Nearby Nyanza & Western (~KES 250)
+      } else if ([
+        "Uasin Gishu", "Nakuru", "Trans Nzoia", "Narok",
+        "Baringo", "Elgeyo-Marakwet", "West Pokot", "Laikipia"
+      ].includes(c)) {
+        baseUsd = 2.30; // Rift Valley (~KES 300)
+      } else if ([
+        "Nairobi", "Kiambu", "Machakos", "Kajiado", "Murang'a",
+        "Nyeri", "Kirinyaga", "Nyandarua", "Embu", "Meru",
+        "Tharaka-Nithi", "Makueni", "Kitui"
+      ].includes(c)) {
+        baseUsd = 2.70; // Nairobi & Central (~KES 350)
+      }
+      const qtyMult = 1.0 + 0.35 * Math.max(0, Number(officialQty || 1) - 1);
+      return +(baseUsd * qtyMult).toFixed(2);
     }
 
             let appliedPromo = null; // { code, discount_type, discount_value, discount_usd }
@@ -5087,14 +5108,14 @@ function updatePaymentEligibility() {
       const discountedOfficialUsd = +Math.max(0, officialSubtotalUsd - officialDiscountUsd).toFixed(2);
       const hasOfficial = officialSubtotalUsd > 0;
 
-      const qualifiesFree = hasOfficial && discountedOfficialUsd >= FREE_DELIVERY_THRESHOLD_USD;
-      const actualDeliveryUsd = getDistanceDeliveryUsd(county);
+      const officialQty = isCartCheckoutMode
+        ? WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + Number(x.qty || 1), 0)
+        : (!activeProduct.seller_id ? qty : 0);
 
-      const rebateUsd = !hasOfficial
-        ? 0
-        : qualifiesFree
-          ? BASE_BAKED_DELIVERY_USD
-          : (discountedOfficialUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
+      const qualifiesFree = hasOfficial && discountedOfficialUsd >= FREE_DELIVERY_THRESHOLD_USD;
+      const rawOfficialDeliveryUsd = hasOfficial ? getOfficialDistanceDeliveryUsd(county, officialQty, pickupMode) : 0;
+      const freeWaiverUsd = qualifiesFree ? +Math.min(rawOfficialDeliveryUsd, MAX_FREE_SHIPPING_WAIVER_USD).toFixed(2) : 0;
+      const officialDeliveryUsd = +Math.max(0, rawOfficialDeliveryUsd - freeWaiverUsd).toFixed(2);
 
       let regionalSurchargeUsd = 0;
       let maxKm = 0;
@@ -5112,16 +5133,17 @@ function updatePaymentEligibility() {
         if (res.blocked) blockedItems.push({ prod, origin: res.origin, bagIdx });
       });
 
+      const totalShippingUsd = +(officialDeliveryUsd + regionalSurchargeUsd).toFixed(2);
       const minFloorUsd = Math.max(0.50, +(rawSubtotalUsd * 0.10).toFixed(2));
-      const finalTotalUsd = +(Math.max(minFloorUsd, discountedSubtotalUsd - rebateUsd) + regionalSurchargeUsd).toFixed(2);
+      const finalTotalUsd = +(Math.max(minFloorUsd, discountedSubtotalUsd) + totalShippingUsd).toFixed(2);
 
       return {
         qty, sizeSummary, county, city, pickupMode, rawSubtotalUsd, officialSubtotalUsd,
         discountedOfficialUsd, hasOfficial, discountUsd, discountedSubtotalUsd,
-        actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
+        actualDeliveryUsd: officialDeliveryUsd, rawOfficialDeliveryUsd, freeWaiverUsd,
+        rebateUsd: freeWaiverUsd, regionalSurchargeUsd, totalShippingUsd, maxKm, surchargeOrigin,
         blockedItems, finalTotalUsd, qualifiesFree, orderTitle
       };
-    }
   
       function _isPartnerSellerItem(product) {
         if (!product) return false;
@@ -5178,7 +5200,7 @@ function updatePaymentEligibility() {
       if (!activeProduct) return;
       const {
         qty, sizeSummary, county, discountedOfficialUsd, hasOfficial,
-        actualDeliveryUsd, rebateUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
+        actualDeliveryUsd, rawOfficialDeliveryUsd, freeWaiverUsd, regionalSurchargeUsd, maxKm, surchargeOrigin,
         blockedItems, pickupMode, finalTotalUsd, qualifiesFree
       } = getCheckoutTotals();
       const cityVal = (document.getElementById("cust-city")?.value || "").trim();
@@ -5190,6 +5212,7 @@ function updatePaymentEligibility() {
       const hasAnyRegionalItem = isCartCheckoutMode
         ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
         : Number(activeProduct?.regional_only || 0) === 1;
+      const isKisumuOfficial = hasOfficial && !hasAnyRegionalItem && county === "Kisumu";
 
       if (regBox && regText) {
         if (blockedItems && blockedItems.length > 0) {
@@ -5229,6 +5252,24 @@ function updatePaymentEligibility() {
           regText.innerHTML = pickupMode === "pickup"
             ? `${SVG_PIN_SM} <strong>Hub / Stage Pickup Selected:</strong> Regional courier surcharge waived! Collect directly in <strong>${escapeHTML(surchargeOrigin || "Seller's City")}</strong>.`
             : `${svgWarnAmber} <strong>Out-of-Region Transit:</strong> This drop is stocked in <strong>${escapeHTML(surchargeOrigin)}</strong>. Delivering <strong>${qty} unit(s)</strong> to <strong>${escapeHTML(cityVal || county)}</strong> (~${maxKm} km) adds <strong>+${formatPrice(regionalSurchargeUsd)}</strong> <em>(+50% multi-unit courier scaling)</em>.`;
+        } else if (isKisumuOfficial && (rawOfficialDeliveryUsd > 0 || pickupMode === "pickup")) {
+          regBox.style.display = "block";
+          regBox.style.background = "rgba(24,178,103,0.12)";
+          regBox.style.borderColor = "rgba(37,224,128,0.42)";
+          regBox.style.color = "#bbf7d0";
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            submitBtn.textContent = selectedPayMethod === "pod"
+              ? "Confirm Pay on Delivery Order"
+              : "Pay Now (M-Pesa, Airtel, Bank & Card)";
+          }
+          if (pickupLbl) {
+            pickupLbl.textContent = "I'll pick up at Wadervibes Kisumu Hub / CBD instead (KES 0 Free Pickup)";
+          }
+          regText.innerHTML = pickupMode === "pickup"
+            ? `${SVG_PIN_SM} <strong>Kisumu Hub Pickup Selected:</strong> Rider delivery fee waived (<strong>KES 0</strong>).`
+            : `${SVG_PIN_SM} <strong>Kisumu Local Rider:</strong> Pure item price + <strong>${formatPrice(actualDeliveryUsd)}</strong> door delivery (or tick below for FREE pickup).`;
         } else {
           regBox.style.display = "none";
           if (submitBtn) {
@@ -5256,22 +5297,25 @@ function updatePaymentEligibility() {
             ? `${svgPlane} <strong>7–12 Working Days</strong> imported drop delivery to <strong>${county}</strong>. `
             : `${svgBox} <strong>2–5 Working Days</strong> nationwide courier to <strong>${county}</strong>. `;
 
-        if (qualifiesFree) {
+        if (pickupMode === "pickup" && hasOfficial) {
           banner.style.background = "rgba(16,185,129,0.18)";
           banner.style.borderColor = "#10b981";
-          banner.innerHTML = `${speedPrefix}<strong>FREE Delivery Unlocked!</strong> (${formatPrice(rebateUsd)} baked-in shipping removed for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`;
-         } else if (!hasOfficial) {
+          banner.innerHTML = `${SVG_PIN_SM} <strong>Kisumu Hub Pickup Selected</strong> — <strong>FREE (KES 0)</strong> collection!`;
+        } else if (qualifiesFree) {
+          banner.style.background = "rgba(16,185,129,0.18)";
+          banner.style.borderColor = "#10b981";
+          banner.innerHTML = actualDeliveryUsd === 0
+            ? `${speedPrefix}<strong>100% FREE Delivery Unlocked!</strong> (${formatPrice(freeWaiverUsd)} shipping waived for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`
+            : `${speedPrefix}<strong>${formatPrice(freeWaiverUsd)} Shipping Discount Unlocked!</strong> Remaining long-haul courier to ${escapeHTML(county)}: <strong>+${formatPrice(actualDeliveryUsd)}</strong>`;
+        } else if (!hasOfficial) {
           banner.style.background = "rgba(16,185,129,0.10)";
           banner.style.borderColor = "rgba(16,185,129,0.35)";
           banner.innerHTML = `${speedPrefix}${SVG_SHOP_SM} <strong>Partner Spot Drop</strong> — Free delivery applies exclusively to Official @king_wader drops.`;
         } else {
           const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedOfficialUsd).toFixed(2);
-          const distNote = rebateUsd > 0
-            ? `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (saved <strong>${formatPrice(rebateUsd)}</strong>)`
-            : `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (included)`;
           banner.style.background = "rgba(16,185,129,0.10)";
           banner.style.borderColor = "rgba(16,185,129,0.35)";
-          banner.innerHTML = `${speedPrefix}${distNote} • Add <strong>${formatPrice(remainingUsd)}</strong> more in Official drops for <strong>100% FREE Delivery</strong>`;
+          banner.innerHTML = `${speedPrefix}Distance Courier to <strong>${escapeHTML(county)}</strong>: <strong>+${formatPrice(actualDeliveryUsd)}</strong> • Add <strong>${formatPrice(remainingUsd)}</strong> more in Official drops for <strong>FREE Delivery</strong>`;
         }
       }
 
