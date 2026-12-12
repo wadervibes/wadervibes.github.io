@@ -2279,19 +2279,6 @@
     <button type="submit" id="wader-post-btn">Post</button>
   </form>
 
-  <!-- Native Drop Tag Picker Modal for Drop Talk -->
-  <div class="modal-backdrop" id="comment-drop-modal" onclick="if(event.target===this) closeNativePicker('comment-drop-modal')">
-    <div class="modal" style="max-width:380px; max-height:78vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0; color:#bbf7d0;">Tag a Specific Drop</h3>
-        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('comment-drop-modal')">✕</button>
-      </div>
-      <input type="text" id="comment-drop-search" placeholder="Search drop or shop name..." oninput="renderCommentDropOptions(this.value)" style="margin-bottom:10px;" />
-      <div id="comment-drop-options"></div>
-    </div>
-  </div>
-
-
   <div id="wader-comment-status"></div>
 
   <div id="wader-comments-list">
@@ -2690,6 +2677,18 @@
       <button type="button" class="btn" id="lb-order-btn">Order This Look</button>
     </div>
   </div>
+  <!-- Native Drop Tag Picker Modal for Drop Talk -->
+  <div class="modal-backdrop" id="comment-drop-modal" onclick="if(event.target===this) closeNativePicker('comment-drop-modal')">
+    <div class="modal" style="max-width:380px; max-height:78vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#bbf7d0;">Tag a Specific Drop</h3>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('comment-drop-modal')">✕</button>
+      </div>
+      <input type="text" id="comment-drop-search" placeholder="Search drop or shop name..." oninput="renderCommentDropOptions(this.value)" style="margin-bottom:10px;" />
+      <div id="comment-drop-options"></div>
+    </div>
+  </div>
+
   <div id="wader-toast" role="status" aria-live="polite"></div>
   <button type="button" id="wader-back-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to Top">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
