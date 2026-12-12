@@ -3583,6 +3583,11 @@ function updatePromoTopBarText() {
   if (!topBarSpan) return;
 
   const liveThresholdKes = Math.round((FREE_DELIVERY_THRESHOLD_USD * USD_TO_KES) / 10) * 10;
+  const liveWaiverKes = Math.round((MAX_FREE_SHIPPING_WAIVER_USD * USD_TO_KES) / 10) * 10;
+  const guideThreshEl = document.getElementById("guide-free-threshold");
+  const guideWaiverEl = document.getElementById("guide-free-waiver");
+  if (guideThreshEl) guideThreshEl.textContent = `KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD})`;
+  if (guideWaiverEl) guideWaiverEl.textContent = `KES ${liveWaiverKes.toLocaleString()} ($${MAX_FREE_SHIPPING_WAIVER_USD.toFixed(2)})`;  
   const freeLabel = currentCurrency === "USD"
     ? `FREE Nationwide Delivery on orders ≥ $${FREE_DELIVERY_THRESHOLD_USD} USD`
     : `FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD})`;
