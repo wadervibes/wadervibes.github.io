@@ -5286,6 +5286,8 @@ function updatePaymentEligibility() {
         }
       }
       const sameDay = isSameDayEligible(activeProduct, county, cityVal);
+      const localPartnerItems = isCartCheckoutMode ? WADER_BAG : [activeProduct];
+      const sameCountyPartner = !sameDay && !hasOfficial && localPartnerItems.every(it => isBuyerInAllowedRegions(it, county, cityVal).inRegion);
       const isPreOrder = isPreOrderDrop(activeProduct);
       const banner = document.getElementById("delivery-banner");
       const metaEl = document.getElementById("modal-item-meta");
@@ -5295,11 +5297,11 @@ function updatePaymentEligibility() {
       const svgBox = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(37,224,128,0.75));"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
 
       if (banner) {
-        const speedPrefix = sameDay
-          ? `${svgBolt} <strong>Same-Day Rider Dispatch</strong> available in <strong>${cityVal || county}</strong>! `
+        const speedPrefix = (sameDay || sameCountyPartner)
+          ? `${svgBolt} <strong>Same-Day Local Handover / Rider</strong> available in <strong>${escapeHTML(cityVal || county)}</strong>! `
           : isPreOrder
-            ? `${svgPlane} <strong>7–12 Working Days</strong> imported drop delivery to <strong>${county}</strong>. `
-            : `${svgBox} <strong>2–5 Working Days</strong> nationwide courier to <strong>${county}</strong>. `;
+            ? `${svgPlane} <strong>7–12 Working Days</strong> imported drop delivery to <strong>${escapeHTML(county)}</strong>. `
+            : `${svgBox} <strong>2–5 Working Days</strong> nationwide courier to <strong>${escapeHTML(county)}</strong>. `;
 
         if (pickupMode === "pickup" && hasOfficial) {
           banner.style.background = "rgba(16,185,129,0.18)";
@@ -5324,7 +5326,7 @@ function updatePaymentEligibility() {
       }
 
       if (metaEl) {
-        const speedTag = sameDay ? "Same-Day" : isPreOrder ? "7–12 Days Import" : `${county} Courier`;
+        const speedTag = (sameDay || sameCountyPartner) ? "Same-Day" : isPreOrder ? "7–12 Days Import" : `${county} Courier`;
         const priceTag = qualifiesFree ? "FREE Delivery" : speedTag;
         const promoTag = appliedPromo ? ` • ${appliedPromo.code} Applied` : "";
         metaEl.textContent = `Sizes: ${sizeSummary} • Qty: ${qty} • Total: ${formatPrice(finalTotalUsd)} (${priceTag}${promoTag})`;
