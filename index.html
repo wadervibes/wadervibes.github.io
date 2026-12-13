@@ -2925,6 +2925,9 @@
       const totalItems = WADER_BAG.reduce((sum, x) => sum + Number(x.qty || 1), 0);
       const badge = document.getElementById("header-cart-count");
       if (badge) badge.textContent = totalItems;
+      if (isCartCheckoutMode && activeProduct && typeof refreshCheckoutSummary === "function") {
+        refreshCheckoutSummary();
+      }
     }
 
     function addItemToBag(item) {
