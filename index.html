@@ -2508,11 +2508,10 @@
           </div>
         </div>
 
-        <input type="text" id="cust-name" placeholder="Full Name (Exact as on National ID for courier collection)" required />
+        <input type="text" id="cust-name" placeholder="Full Name (For courier delivery & tracking)" required />
         <input type="tel" id="cust-phone" placeholder="M-Pesa / Calling Number (e.g. 0712 345 678)" required />
         <input type="tel" id="cust-whatsapp" placeholder="WhatsApp Number (leave blank if same as M-Pesa)" />
         <input type="email" id="cust-email" placeholder="Email Address (for receipt & tracking)" required />
-        <input type="text" id="cust-id-num" maxlength="20" placeholder="National ID / Passport # (Required for inter-county courier parcels)" />
         <input type="text" id="cust-pin" minlength="4" maxlength="20" placeholder="Create Secret Order PIN / Code (min 4 chars — to track later)" required style="margin-bottom:0.3rem;" />
         <div style="font-size:0.74rem; color:#7ef9d0; margin-bottom:0.75rem; opacity:0.9;">
           Tip: Remember or Screenshot this PIN + exact Name to track your order anytime.
@@ -5685,7 +5684,6 @@ function updatePaymentEligibility() {
       if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
       if (saved.whatsapp && document.getElementById("cust-whatsapp")) document.getElementById("cust-whatsapp").value = saved.whatsapp;
       if (saved.email) document.getElementById("cust-email").value = saved.email;
-      if (saved.id_num && document.getElementById("cust-id-num")) document.getElementById("cust-id-num").value = saved.id_num;
       if (saved.city) document.getElementById("cust-city").value = saved.city;
       if (saved.address) document.getElementById("cust-address").value = saved.address;
       if (saved.county) {
@@ -5722,7 +5720,7 @@ function updatePaymentEligibility() {
         localStorage.removeItem("wader_delivered_refs");
       } catch (e) {}
 
-      ["cust-name", "cust-phone", "cust-whatsapp", "cust-email", "cust-id-num", "cust-pin", "cust-city", "cust-address",
+      ["cust-name", "cust-phone", "cust-whatsapp", "cust-email", "cust-pin", "cust-city", "cust-address",
        "track-name", "track-phone", "track-email", "track-pin", "sync-identifier", "sync-pin"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -5820,24 +5818,16 @@ function updatePaymentEligibility() {
       const customerPhone = document.getElementById("cust-phone").value.trim();
       const whatsappPhone = (document.getElementById("cust-whatsapp")?.value || "").trim() || customerPhone;
       const customerEmail = document.getElementById("cust-email").value.trim();
-      const buyerIdNumber = (document.getElementById("cust-id-num")?.value || "").trim();
       const pickupMode = document.getElementById("cust-pickup-toggle")?.checked ? "pickup" : "delivery";
       const orderPin = document.getElementById("cust-pin").value.trim();
       const shippingAddress = document.getElementById("cust-address").value.trim();
       const city = document.getElementById("cust-city").value.trim();
-  
-      if (_hasPartnerSellerInCheckout() && pickupMode !== "pickup" && buyerIdNumber.length < 5) {
-        showWaderToast("Enter your National ID / Passport # so the courier can release your parcel.", true);
-        document.getElementById("cust-id-num")?.focus();
-        return;
-      }
 
       persistBuyerProfile({
         name: customerName,
         phone: customerPhone,
         whatsapp: whatsappPhone,
         email: customerEmail,
-        id_num: buyerIdNumber,
         county: county,
         city: city,
         address: shippingAddress
@@ -5880,7 +5870,6 @@ function updatePaymentEligibility() {
               customer_phone: customerPhone,
               whatsapp_phone: whatsappPhone,
               customer_email: customerEmail,
-              buyer_id_number: buyerIdNumber,
               pickup_mode: pickupMode,
               shipping_address: shippingAddress,
               city: city,
@@ -5947,7 +5936,6 @@ function updatePaymentEligibility() {
           customer_phone: customerPhone,
           whatsapp_phone: whatsappPhone,
           customer_email: safeEmail,
-          buyer_id_number: buyerIdNumber,
           pickup_mode: pickupMode,
           shipping_address: shippingAddress,
           city: city,
