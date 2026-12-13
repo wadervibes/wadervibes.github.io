@@ -1360,10 +1360,47 @@
       margin-bottom: 0.35rem;
     }
     .card-desc {
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
-      margin-bottom: 1rem;
-      flex: 1;
+      margin-bottom: 0.45rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .desc-more-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(24, 178, 103, 0.12);
+      border: 1px solid rgba(37, 224, 128, 0.34);
+      color: #7ef9d0;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 0.85rem;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .desc-more-btn:hover {
+      background: rgba(24, 178, 103, 0.24);
+      border-color: #25e080;
+      transform: translateY(-1px);
+    }
+    .desc-modal-body {
+      background: #04110a;
+      border: 1px solid #163b27;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 0.86rem;
+      color: #e8f5ee;
+      line-height: 1.6;
+      white-space: pre-line;
+      max-height: 46vh;
+      overflow-y: auto;
+      margin-bottom: 14px;
     }
     .price-row {
       display: flex;
@@ -2688,7 +2725,24 @@
       <div id="comment-drop-options"></div>
     </div>
   </div>
-
+  <!-- Product Description & Specs Pop-Up Modal -->
+  <div class="modal-backdrop" id="desc-detail-modal" onclick="if(event.target===this) closeProductDescriptionModal()">
+    <div class="modal" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
+        <div>
+          <span id="desc-modal-badge" style="display:inline-block; background:rgba(24,178,103,0.16); border:1px solid rgba(37,224,128,0.4); color:#7ef9d0; font-size:0.7rem; font-weight:800; padding:2px 9px; border-radius:999px; margin-bottom:5px;">DROP DETAILS</span>
+          <h3 id="desc-modal-title" style="margin:0; color:#bbf7d0; font-size:1.1rem; line-height:1.3;">Product Details</h3>
+        </div>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px; flex-shrink:0;" onclick="closeProductDescriptionModal()">✕</button>
+      </div>
+      <div id="desc-modal-meta" style="font-size:0.78rem; color:#7ef9d0; font-weight:700; margin-bottom:10px;"></div>
+      <div class="desc-modal-body" id="desc-modal-text"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeProductDescriptionModal()">Close</button>
+        <button type="button" class="btn" id="desc-modal-order-btn">Order Now</button>
+      </div>
+    </div>
+  </div>
   <div id="wader-toast" role="status" aria-live="polite"></div>
   <button type="button" id="wader-back-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to Top">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -4819,6 +4873,12 @@ function setCurrency(curr) {
           </div>
         </div>
         <p class="card-desc">${safeDesc}</p>
+        ${(item.description || "").trim().length > 55 ? `
+          <button type="button" class="desc-more-btn" onclick="openProductDescriptionModal(${Number(item.id)})">
+            <span>Details &amp; Specs</span>
+            <span>▾</span>
+          </button>
+        ` : `<div style="margin-bottom:0.4rem;"></div>`}
         <div class="price-row">
           <span class="price">${escapeHTML(priceVal)}</span>
           ${stockStatusHTML}
@@ -4894,6 +4954,48 @@ function setCurrency(curr) {
   });
 }
 
+function openProductDescriptionModal(productId) {
+  const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
+  if (!item) return;
+
+  freezeProductViewPrice(item.id);
+  const priceStr = formatPrice(item.price_usd || item.price || 0);
+  const sizesList = Array.isArray(item.sizes) && item.sizes.length ? item.sizes.join(", ") : "Standard";
+  const shopLabel = item.seller_shop_name ? `Sold by ${item.seller_shop_name}` : "Official @king_wader Drop";
+
+  document.getElementById("desc-modal-badge").textContent = item.tag || "#WADERVIBES";
+  document.getElementById("desc-modal-title").textContent = item.title || "Drop Details";
+  document.getElementById("desc-modal-meta").textContent = `${priceStr} • Sizes: ${sizesList} • ${shopLabel}`;
+  document.getElementById("desc-modal-text").textContent = (item.description || "Official @king_wader drop.").trim();
+
+  const orderBtn = document.getElementById("desc-modal-order-btn");
+  const partnerLink = (item.affiliate_url || item.external_url || "").trim();
+  const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
+  const isOutOfStock = !isAffiliate && Number(item.stock_quantity ?? 7) <= 0;
+
+  if (isOutOfStock) {
+    orderBtn.disabled = true;
+    orderBtn.style.opacity = "0.5";
+    orderBtn.textContent = "Sold Out";
+    orderBtn.onclick = null;
+  } else {
+    orderBtn.disabled = false;
+    orderBtn.style.opacity = "1";
+    orderBtn.textContent = isAffiliate ? "Shop Partner Flag ↗" : `Order Now (${priceStr})`;
+    orderBtn.onclick = () => {
+      document.getElementById("desc-detail-modal").classList.remove("active");
+      document.querySelector(`.buy-now-btn[data-id="${item.id}"]`)?.click();
+    };
+  }
+
+  document.getElementById("desc-detail-modal").classList.add("active");
+}
+
+function closeProductDescriptionModal() {
+  document.getElementById("desc-detail-modal").classList.remove("active");
+  releaseFrozenViewPrice();
+}
+  
 function updatePaymentEligibility() {
       const county = document.getElementById("cust-county").value;
       const city = (document.getElementById("cust-city")?.value || "").trim();
@@ -5220,7 +5322,7 @@ function updatePaymentEligibility() {
       const hasAnyRegionalItem = isCartCheckoutMode
         ? WADER_BAG.some(x => Number(x.regional_only || 0) === 1)
         : Number(activeProduct?.regional_only || 0) === 1;
-      const isKisumuOfficial = hasOfficial && !hasAnyRegionalItem && county === "Kisumu";
+      const isKisumuOfficial = hasOfficial && !hasAnyRegionalItem && county === "Kisumu" && !qualifiesFree && rawOfficialDeliveryUsd > 0;
 
       if (regBox && regText) {
         if (blockedItems && blockedItems.length > 0) {
@@ -5315,7 +5417,7 @@ function updatePaymentEligibility() {
           banner.style.background = "rgba(16,185,129,0.18)";
           banner.style.borderColor = "#10b981";
           banner.innerHTML = actualDeliveryUsd === 0
-            ? `${speedPrefix}<strong>100% FREE Delivery Unlocked!</strong> (${formatPrice(freeWaiverUsd)} shipping waived for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`
+            ? `${speedPrefix}<strong>No Delivery Fee — 100% FREE Door Delivery Unlocked!</strong> (Order ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`
             : `${speedPrefix}<strong>${formatPrice(freeWaiverUsd)} Shipping Discount Unlocked!</strong> Remaining long-haul courier to ${escapeHTML(county)}: <strong>+${formatPrice(actualDeliveryUsd)}</strong>`;
         } else if (!hasOfficial) {
           banner.style.background = "rgba(16,185,129,0.10)";
