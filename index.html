@@ -1255,25 +1255,91 @@
       width: 100%;
       max-width: 560px;
       aspect-ratio: 4 / 5;
-      max-height: 74vh;
+      max-height: 68vh;
       border-radius: 18px;
       overflow: hidden;
       border: 1.5px solid #25e080;
-      background: #04110a;
+      background: radial-gradient(circle at center, #0a2416 0%, #030c07 100%);
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 28px rgba(37, 224, 128, 0.22);
-      touch-action: pan-y;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .lightbox-stage img {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+      will-change: transform;
       cursor: zoom-in;
-      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
     }
-    .lightbox-stage img.zoomed {
-      transform: scale(2.15);
-      cursor: zoom-out;
+    .lb-zoom-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(4, 17, 10, 0.88);
+      border: 1px solid rgba(37, 224, 128, 0.5);
+      border-radius: 999px;
+      padding: 3px 6px;
+      backdrop-filter: blur(8px);
+    }
+    .lb-zoom-hud button {
+      background: rgba(24, 178, 103, 0.16);
+      border: 1px solid rgba(37, 224, 128, 0.35);
+      color: #7ef9d0;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .lb-zoom-hud button:hover {
+      background: #18b267;
+      color: #04110a;
+    }
+    .lb-zoom-level {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #e8f5ee;
+      min-width: 34px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .lb-specs-drawer {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(6, 22, 13, 0.96);
+      border: 1px solid rgba(37, 224, 128, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #d1fae5;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+      white-space: pre-line;
+      display: none;
+    }
+    .lb-specs-drawer.open { display: block; }
+    .lb-color-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      max-width: 560px;
     }
     .lb-nav-arrow {
       position: absolute;
@@ -2693,25 +2759,35 @@
       </div>
     </div>
   </div>
-   <!-- Full-Screen Multi-Angle & Zoom Lightbox -->
+  <!-- Full-Screen Multi-Angle & Pinch-Zoom Inspection Studio -->
   <div class="lightbox-backdrop" id="product-lightbox" onclick="if(event.target===this) closeProductLightbox()">
-    <div style="width:100%; max-width:520px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-      <strong id="lb-title" style="color:#bbf7d0; font-size:0.98rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Drop Preview</strong>
-      <button type="button" class="btn btn-secondary" style="width:auto; padding:5px 12px; flex-shrink:0;" onclick="closeProductLightbox()">Close ✕</button>
+    <div style="width:100%; max-width:560px; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <strong id="lb-title" style="color:#bbf7d0; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Drop Preview</strong>
+      <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+        <button type="button" id="lb-specs-toggle" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:0.76rem; border-color:rgba(37,224,128,0.45); color:#7ef9d0;" onclick="toggleLightboxSpecs()">Specs ▾</button>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:5px 11px; font-size:0.78rem;" onclick="closeProductLightbox()">✕</button>
+      </div>
     </div>
 
-    <div class="lightbox-stage" id="lb-stage" onclick="toggleLightboxZoom(event)">
+    <div class="lightbox-stage" id="lb-stage">
+      <div class="lb-zoom-hud" id="lb-zoom-hud" onclick="event.stopPropagation()">
+        <button type="button" aria-label="Zoom Out" onclick="stepLightboxZoom(-0.5)">−</button>
+        <span class="lb-zoom-level" id="lb-zoom-level" title="Tap to reset zoom" onclick="resetLightboxTransform(true)">1.0x</span>
+        <button type="button" aria-label="Zoom In" onclick="stepLightboxZoom(0.5)">+</button>
+      </div>
       <button type="button" class="lb-nav-arrow" id="lb-prev-btn" style="left:10px;" onclick="event.stopPropagation(); stepLightboxSlide(-1)">‹</button>
       <img id="lb-main-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Zoomed Drop" />
       <button type="button" class="lb-nav-arrow" id="lb-next-btn" style="right:10px;" onclick="event.stopPropagation(); stepLightboxSlide(1)">›</button>
-      <span id="lb-variant-tag" style="position:absolute; bottom:10px; left:10px; background:rgba(4,17,10,0.88); border:1px solid rgba(37,224,128,0.5); color:#7ef9d0; padding:3px 10px; border-radius:999px; font-size:0.74rem; font-weight:800;"></span>
+      <span id="lb-variant-tag" style="position:absolute; bottom:10px; left:10px; background:rgba(4,17,10,0.88); border:1px solid rgba(37,224,128,0.5); color:#7ef9d0; padding:3px 10px; border-radius:999px; font-size:0.72rem; font-weight:800; pointer-events:none;"></span>
     </div>
 
+    <div class="lb-specs-drawer" id="lb-specs-drawer"></div>
+    <div class="lb-color-pills" id="lb-color-pills"></div>
     <div class="lightbox-thumbs" id="lb-thumbs"></div>
 
-    <div style="width:100%; max-width:520px; display:flex; gap:10px; margin-top:12px;">
-      <button type="button" class="btn btn-secondary" id="lb-bag-btn" style="width:auto; padding:0.85rem 1.1rem; white-space:nowrap;">+ Bag</button>
-      <button type="button" class="btn" id="lb-order-btn">Order This Look</button>
+    <div style="width:100%; max-width:560px; display:flex; gap:10px; margin-top:10px;">
+      <button type="button" class="btn btn-secondary" id="lb-bag-btn" style="width:auto; padding:0.8rem 1.05rem; white-space:nowrap;">+ Bag</button>
+      <button type="button" class="btn" id="lb-order-btn" style="padding:0.8rem;">Order This Look</button>
     </div>
   </div>
   <!-- Native Drop Tag Picker Modal for Drop Talk -->
@@ -3194,7 +3270,58 @@
   let lbProduct = null;
   let lbSlides = [];
   let lbIndex = 0;
-  let lbTouchStartX = 0;
+
+  let lbScale = 1, lbPanX = 0, lbPanY = 0;
+  let lbStartScale = 1, lbPinchStartDist = 0;
+  let lbDragStartX = 0, lbDragStartY = 0, lbIsDragging = false;
+  let lbTouchStartX = 0, lbTouchStartTime = 0, lbLastTapTime = 0;
+
+  function applyLightboxTransform(animate = false) {
+    const img = document.getElementById("lb-main-img");
+    const levelEl = document.getElementById("lb-zoom-level");
+    const prevBtn = document.getElementById("lb-prev-btn");
+    const nextBtn = document.getElementById("lb-next-btn");
+    if (!img) return;
+
+    const stage = document.getElementById("lb-stage");
+    if (stage && lbScale > 1) {
+      const maxX = ((lbScale - 1) * stage.clientWidth) / 2;
+      const maxY = ((lbScale - 1) * stage.clientHeight) / 2;
+      lbPanX = Math.max(-maxX, Math.min(maxX, lbPanX));
+      lbPanY = Math.max(-maxY, Math.min(maxY, lbPanY));
+    } else {
+      lbPanX = 0;
+      lbPanY = 0;
+    }
+
+    img.style.transition = animate ? "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    img.style.transform = `translate3d(${lbPanX}px, ${lbPanY}px, 0) scale(${lbScale})`;
+
+    if (levelEl) levelEl.textContent = `${lbScale.toFixed(1)}x`;
+    const showArrows = lbSlides.length > 1 && lbScale <= 1.05;
+    if (prevBtn) prevBtn.style.display = showArrows ? "flex" : "none";
+    if (nextBtn) nextBtn.style.display = showArrows ? "flex" : "none";
+  }
+
+  function resetLightboxTransform(animate = false) {
+    lbScale = 1;
+    lbPanX = 0;
+    lbPanY = 0;
+    applyLightboxTransform(animate);
+  }
+
+  function stepLightboxZoom(delta) {
+    lbScale = Math.max(1, Math.min(4, +(lbScale + delta).toFixed(2)));
+    applyLightboxTransform(true);
+  }
+
+  function toggleLightboxSpecs() {
+    const drawer = document.getElementById("lb-specs-drawer");
+    const btn = document.getElementById("lb-specs-toggle");
+    if (!drawer) return;
+    const isOpen = drawer.classList.toggle("open");
+    if (btn) btn.textContent = isOpen ? "Specs ▲" : "Specs ▾";
+  }
 
   function openProductLightbox(productId) {
     const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
@@ -3210,12 +3337,8 @@
     if (mainImg && !variants.some(v => v.image_url === mainImg)) {
       combined.push({ name: "Main View", image_url: mainImg, isVariant: false });
     }
-    variants.forEach(v => {
-      combined.push({ name: v.name, image_url: v.image_url, isVariant: true });
-    });
-    if (!combined.length && mainImg) {
-      combined.push({ name: "Default", image_url: mainImg, isVariant: false });
-    }
+    variants.forEach(v => combined.push({ name: v.name, image_url: v.image_url, isVariant: true }));
+    if (!combined.length && mainImg) combined.push({ name: "Default", image_url: mainImg, isVariant: false });
 
     lbSlides = combined;
     if (!lbSlides.length) return;
@@ -3225,6 +3348,15 @@
     lbIndex = matchedIdx >= 0 ? matchedIdx : 0;
 
     document.getElementById("lb-title").textContent = `${item.title} • ${formatPrice(item.price_usd || item.price || 0)}`;
+
+    const specsDrawer = document.getElementById("lb-specs-drawer");
+    const specsToggle = document.getElementById("lb-specs-toggle");
+    if (specsDrawer) {
+      specsDrawer.classList.remove("open");
+      const sizesStr = Array.isArray(item.sizes) && item.sizes.length ? item.sizes.join(", ") : "Standard";
+      specsDrawer.textContent = `Available Sizes: ${sizesStr}\n\n${(item.description || "Official @king_wader drop.").trim()}`;
+    }
+    if (specsToggle) specsToggle.textContent = "Specs ▾";
 
     const partnerLink = (item.affiliate_url || item.external_url || "").trim();
     const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
@@ -3243,10 +3375,7 @@
       };
     } else {
       bagBtn.style.display = "inline-block";
-      bagBtn.onclick = () => {
-        addItemToBag(item);
-        closeProductLightbox();
-      };
+      bagBtn.onclick = () => { addItemToBag(item); closeProductLightbox(); };
       orderBtn.disabled = false;
       orderBtn.textContent = "Order This Look";
       orderBtn.onclick = () => {
@@ -3269,12 +3398,16 @@
     const slide = lbSlides[lbIndex];
     if (!slide) return;
 
+    resetLightboxTransform(false);
+
     const stage = document.getElementById("lb-stage");
     let img = document.getElementById("lb-main-img");
     let vid = document.getElementById("lb-main-vid");
+    const zoomHud = document.getElementById("lb-zoom-hud");
     const isVid = isVideoUrl(slide.image_url);
 
     if (isVid) {
+      if (zoomHud) zoomHud.style.display = "none";
       if (img) img.style.display = "none";
       if (!vid) {
         vid = document.createElement("video");
@@ -3290,11 +3423,10 @@
       vid.style.display = "block";
       vid.src = slide.image_url;
     } else {
+      if (zoomHud) zoomHud.style.display = "inline-flex";
       if (vid) { vid.pause(); vid.style.display = "none"; }
       if (img) {
         img.style.display = "block";
-        img.classList.remove("zoomed");
-        img.style.transformOrigin = "center center";
         img.src = slide.image_url;
       }
     }
@@ -3303,16 +3435,34 @@
     document.getElementById("lb-prev-btn").style.display = hasMultiple ? "flex" : "none";
     document.getElementById("lb-next-btn").style.display = hasMultiple ? "flex" : "none";
 
-    const actionHint = isVid ? "Demo Video" : "Tap Image to 2x Zoom";
+    const actionHint = isVid ? "Demo Video" : "Pinch or Double-Tap to Zoom";
     document.getElementById("lb-variant-tag").textContent = hasMultiple
       ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
       : actionHint;
 
-    // Sync selected colorway back to the storefront card & checkout
     if (lbProduct && slide.isVariant) {
       cardSelectedColors[lbProduct.id] = { name: slide.name, image_url: slide.image_url };
       const cardImg = document.getElementById(`card-img-${lbProduct.id}`);
-      if (cardImg) cardImg.src = slide.image_url;
+      if (cardImg && cardImg.tagName === "IMG") cardImg.src = slide.image_url;
+    }
+
+    const colorPillsWrap = document.getElementById("lb-color-pills");
+    const variants = lbProduct ? normalizeColorVariants(lbProduct) : [];
+    if (colorPillsWrap) {
+      colorPillsWrap.innerHTML = variants.length > 1
+        ? variants.map(v => {
+            const isAct = slide.name === v.name;
+            const targetIdx = lbSlides.findIndex(s => s.name === v.name);
+            return `<button type="button" onclick="if(${targetIdx}>=0){lbIndex=${targetIdx}; renderLightboxSlide();}"
+              style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:0.74rem; font-weight:800; cursor:pointer;
+              border:1px solid ${isAct ? "#25e080" : "rgba(255,255,255,0.2)"};
+              background:${isAct ? "rgba(24,178,103,0.24)" : "rgba(7,19,13,0.85)"};
+              color:${isAct ? "#7ef9d0" : "#e8f5ee"};">
+              <span style="width:10px; height:10px; border-radius:999px; background:${getColorSwatchHex(v.name)}; border:1px solid rgba(255,255,255,0.45);"></span>
+              ${escapeHTML(v.name)}
+            </button>`;
+          }).join("")
+        : "";
     }
 
     document.getElementById("lb-thumbs").innerHTML = hasMultiple
@@ -3329,44 +3479,109 @@
       : "";
   }
 
-  function toggleLightboxZoom(e) {
-    const img = document.getElementById("lb-main-img");
-    if (!img) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-    img.style.transformOrigin = `${xPct}% ${yPct}%`;
-    img.classList.toggle("zoomed");
-  }
-
   function closeProductLightbox() {
     const lb = document.getElementById("product-lightbox");
     if (lb) lb.classList.remove("active");
-    const img = document.getElementById("lb-main-img");
-    if (img) img.classList.remove("zoomed");
+    resetLightboxTransform(false);
     releaseFrozenViewPrice();
   }
 
   // Mobile Touch Swipe & Desktop Arrow/Escape Support for Lightbox
   const lbStageEl = document.getElementById("lb-stage");
   if (lbStageEl) {
+    const getPinchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
     lbStageEl.addEventListener("touchstart", (e) => {
-      lbTouchStartX = e.changedTouches[0].screenX;
-    }, { passive: true });
-    lbStageEl.addEventListener("touchend", (e) => {
-      const diff = e.changedTouches[0].screenX - lbTouchStartX;
-      if (Math.abs(diff) > 45) {
-        stepLightboxSlide(diff < 0 ? 1 : -1);
+      if (e.touches.length === 2) {
+        lbPinchStartDist = getPinchDist(e.touches);
+        lbStartScale = lbScale;
+        lbIsDragging = false;
+      } else if (e.touches.length === 1) {
+        lbTouchStartX = e.touches[0].clientX;
+        lbTouchStartTime = Date.now();
+        lbDragStartX = e.touches[0].clientX - lbPanX;
+        lbDragStartY = e.touches[0].clientY - lbPanY;
+        lbIsDragging = true;
       }
     }, { passive: true });
+
+    lbStageEl.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && lbPinchStartDist > 0) {
+        e.preventDefault();
+        const ratio = getPinchDist(e.touches) / lbPinchStartDist;
+        lbScale = Math.max(1, Math.min(4, +(lbStartScale * ratio).toFixed(2)));
+        applyLightboxTransform(false);
+      } else if (e.touches.length === 1 && lbIsDragging && lbScale > 1.02) {
+        e.preventDefault();
+        lbPanX = e.touches[0].clientX - lbDragStartX;
+        lbPanY = e.touches[0].clientY - lbDragStartY;
+        applyLightboxTransform(false);
+      }
+    }, { passive: false });
+
+    lbStageEl.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) lbPinchStartDist = 0;
+      if (e.touches.length === 0 && lbIsDragging) {
+        lbIsDragging = false;
+        const touch = e.changedTouches[0];
+        const endX = touch.clientX;
+        const diffX = endX - lbTouchStartX;
+        const elapsed = Date.now() - lbTouchStartTime;
+
+        if (Math.abs(diffX) < 12 && elapsed < 260) {
+          const now = Date.now();
+          if (now - lbLastTapTime < 300) {
+            if (lbScale > 1.1) {
+              resetLightboxTransform(true);
+            } else {
+              const rect = lbStageEl.getBoundingClientRect();
+              lbScale = 2.5;
+              lbPanX = (rect.width / 2 - (endX - rect.left)) * 1.2;
+              lbPanY = (rect.height / 2 - (touch.clientY - rect.top)) * 1.2;
+              applyLightboxTransform(true);
+            }
+            lbLastTapTime = 0;
+            return;
+          }
+          lbLastTapTime = now;
+        }
+
+        if (lbScale <= 1.05 && Math.abs(diffX) > 48) {
+          stepLightboxSlide(diffX < 0 ? 1 : -1);
+        }
+      }
+    }, { passive: true });
+
+    lbStageEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      stepLightboxZoom(e.deltaY < 0 ? 0.35 : -0.35);
+    }, { passive: false });
+
+    lbStageEl.addEventListener("mousedown", (e) => {
+      if (lbScale <= 1.02 || e.button !== 0) return;
+      lbIsDragging = true;
+      lbDragStartX = e.clientX - lbPanX;
+      lbDragStartY = e.clientY - lbPanY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!lbIsDragging || lbScale <= 1.02) return;
+      lbPanX = e.clientX - lbDragStartX;
+      lbPanY = e.clientY - lbDragStartY;
+      applyLightboxTransform(false);
+    });
+
+    window.addEventListener("mouseup", () => { lbIsDragging = false; });
   }
 
   document.addEventListener("keydown", (e) => {
     const lb = document.getElementById("product-lightbox");
     if (!lb || !lb.classList.contains("active")) return;
     if (e.key === "Escape") closeProductLightbox();
-    if (e.key === "ArrowRight") stepLightboxSlide(1);
-    if (e.key === "ArrowLeft") stepLightboxSlide(-1);
+    if (e.key === "ArrowRight" && lbScale <= 1.05) stepLightboxSlide(1);
+    if (e.key === "ArrowLeft" && lbScale <= 1.05) stepLightboxSlide(-1);
+    if (e.key === "+" || e.key === "=") stepLightboxZoom(0.5);
+    if (e.key === "-") stepLightboxZoom(-0.5);
   });
     
   const OFFICIAL_KENYA_COUNTIES = [
