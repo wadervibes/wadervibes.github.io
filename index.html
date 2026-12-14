@@ -3254,6 +3254,7 @@
           USD_TO_KES = Number(data.usd_to_kes);
           updatePromoTopBarText();
           if (typeof renderProducts === "function") renderProducts();
+          if (typeof renderCartDrawer === "function") renderCartDrawer();
           if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
         }
       }
