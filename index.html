@@ -1138,6 +1138,58 @@
       color: #fecaca;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 22px rgba(239, 68, 68, 0.35);
     }
+    /* Live In-App Offline / Reconnected Banner */
+    #wader-conn-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130%);
+      z-index: 9998;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(43, 11, 18, 0.96) 0%, rgba(20, 5, 8, 0.98) 100%);
+      border: 1.5px solid #fbbf24;
+      color: #fde68a;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 20px rgba(251, 191, 36, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        background 0.3s ease,
+        border-color 0.3s ease,
+        color 0.3s ease;
+    }
+    #wader-conn-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #wader-conn-banner.online {
+      background: linear-gradient(180deg, rgba(13, 43, 27, 0.96) 0%, rgba(5, 22, 13, 0.98) 100%);
+      border-color: #25e080;
+      color: #7ef9d0;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 22px rgba(37, 224, 128, 0.45);
+    }
+    #wader-conn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+      flex-shrink: 0;
+    }
+    #wader-conn-banner.online #wader-conn-dot {
+      background: #25e080;
+      box-shadow: 0 0 8px #25e080;
+    }
+
     /* Floating PWA Install App Pill */
     #wader-pwa-install {
       position: fixed;
@@ -7325,6 +7377,38 @@ loadRatings();
     deferredInstallPrompt = null;
     if (installBtn) installBtn.style.display = "none";
   });
+
+  const connBanner = document.createElement("div");
+  connBanner.id = "wader-conn-banner";
+  connBanner.setAttribute("role", "status");
+  connBanner.setAttribute("aria-live", "polite");
+  connBanner.innerHTML = `<span id="wader-conn-dot"></span><span id="wader-conn-text">Offline — Saved bag &amp; items remain safe</span>`;
+  document.body.appendChild(connBanner);
+
+  let reconnectHideTimer = null;
+  const connText = document.getElementById("wader-conn-text");
+
+  const handleOffline = () => {
+    clearTimeout(reconnectHideTimer);
+    connBanner.classList.remove("online");
+    if (connText) connText.textContent = "No connection — Saved bag & items stay safe";
+    connBanner.classList.add("visible");
+  };
+
+  const handleOnline = () => {
+    if (!connBanner.classList.contains("visible")) return;
+    connBanner.classList.add("online");
+    if (connText) connText.textContent = "Back online — Syncing live drops...";
+    if (typeof syncLiveExchangeRate === "function") syncLiveExchangeRate();
+    if (typeof loadProducts === "function") loadProducts();
+    reconnectHideTimer = setTimeout(() => {
+      connBanner.classList.remove("visible", "online");
+    }, 3200);
+  };
+
+  window.addEventListener("offline", handleOffline);
+  window.addEventListener("online", handleOnline);
+  if (!navigator.onLine) handleOffline();
 })();
 </script>
 </body>
