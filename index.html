@@ -28,7 +28,14 @@
     })();
   </script>
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307130d'/%3E%3Cpath d='M12 44L16 22L26 32L32 18L38 32L48 22L52 44H12Z' fill='%2318b267'/%3E%3Ccircle cx='16' cy='18' r='3' fill='%2318b267'/%3E%3Ccircle cx='32' cy='14' r='3.5' fill='%2318b267'/%3E%3Ccircle cx='48' cy='18' r='3' fill='%2318b267'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307130d'/%3E%3Cpath d='M12 44L16 22L26 32L32 18L38 32L48 22L52 44H12Z' fill='%2318b267'/%3E%3Ccircle cx='16' cy='18' r='3' fill='%2318b267'/%3E%3Ccircle cx='32' cy='14' r='3.5' fill='%2318b267'/%3E%3Ccircle cx='48' cy='18' r='3' fill='%2318b267'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#07130d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WADER" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <style>
     :root {
       --bg-dark: #07130d;
@@ -1131,6 +1138,36 @@
       color: #fecaca;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 22px rgba(239, 68, 68, 0.35);
     }
+    /* Floating PWA Install App Pill */
+    #wader-pwa-install {
+      position: fixed;
+      bottom: 22px;
+      left: 18px;
+      z-index: 95;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(16, 59, 36, 0.96) 0%, rgba(4, 17, 10, 0.98) 92%);
+      border: 1.5px solid #25e080;
+      color: #7ef9d0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8), 0 0 18px rgba(37, 224, 128, 0.4);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.2s ease;
+    }
+    #wader-pwa-install:hover {
+      background: #18b267;
+      color: #04110a;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.88), 0 0 24px rgba(37, 224, 128, 0.65);
+    }
+    #wader-pwa-install:hover svg {
+      stroke: #04110a;
+    }
+
     /* Floating Back-to-Top Emerald Pill */
     #wader-back-top {
       position: fixed;
@@ -7219,6 +7256,75 @@ loadRatings();
 
     switchCardColor(productId, nextSlide.name, nextSlide.image_url, matchingDot);
   }, { passive: true });
+})();
+</script>
+
+<button type="button" id="wader-pwa-install" aria-label="Install WADER App">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+  <span>Install App</span>
+</button>
+
+<script>
+(function () {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    const syncStatusBarColor = () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      themeMeta.setAttribute("content", isDark ? "#030406" : "#07130d");
+    };
+    syncStatusBarColor();
+    new MutationObserver(syncStatusBarColor).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"]
+    });
+  }
+
+  const appParams = new URLSearchParams(window.location.search);
+  const shortcutAction = appParams.get("action");
+  if (shortcutAction === "track") {
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("track-modal")?.classList.add("active");
+    });
+  } else if (shortcutAction === "bag") {
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof openCartDrawer === "function") openCartDrawer();
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById("wader-pwa-install");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn && !window.matchMedia("(display-mode: standalone)").matches) {
+      installBtn.style.display = "inline-flex";
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.style.display = "none";
+      if (choice && choice.outcome === "accepted" && typeof showWaderToast === "function") {
+        showWaderToast("✓ WADER App installed to your home screen!");
+      }
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.style.display = "none";
+  });
 })();
 </script>
 </body>
