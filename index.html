@@ -4748,7 +4748,11 @@ function setCurrency(curr) {
     function renderCardMediaTag(productId, url, title) {
       if (!url) return `<span>#wadervibes</span>`;
       if (isVideoUrl(url)) {
-        return `<video id="card-img-${Number(productId)}" src="${escapeHTML(url)}" autoplay loop muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;"></video>`;
+        const posterUrl = url.includes("https://cloudinary.com")
+          ? url.replace("/upload/", "/upload/so_0,f_jpg,q_auto,w_800/").replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, ".jpg")
+          : "";
+        const posterAttr = posterUrl ? `poster="${escapeHTML(posterUrl)}"` : "";
+        return `<video id="card-img-${Number(productId)}" src="${escapeHTML(url)}" ${posterAttr} autoplay loop muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;"></video>`;
       }
       return `<img id="card-img-${Number(productId)}" src="${escapeHTML(url)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async" />`;
     }
