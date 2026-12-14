@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07130d" />
+  <title>WADER | You're Offline (#wadervibes)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background-color: #07130d;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -5%, rgba(37, 224, 128, 0.16) 0%, transparent 65%),
+        radial-gradient(circle at bottom right, #0e2c1d 0%, #07130d 65%);
+      color: #f3f7f4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+      overflow: hidden;
+    }
+    .scripture-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      user-select: none;
+      z-index: 0;
+    }
+    .scripture-track {
+      white-space: nowrap;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      animation: marquee 48s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .offline-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, rgba(11, 34, 21, 0.94) 0%, rgba(6, 22, 13, 0.98) 100%);
+      border: 1.5px solid rgba(37, 224, 128, 0.45);
+      border-radius: 22px;
+      padding: 2.25rem 1.75rem;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.85),
+        0 0 32px rgba(37, 224, 128, 0.16),
+        inset 0 1px 0 rgba(126, 249, 208, 0.18);
+    }
+    @keyframes crownFloat {
+      0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 12px rgba(37, 224, 128, 0.55)); }
+      50% { transform: translateY(-5px); filter: drop-shadow(0 0 20px rgba(37, 224, 128, 0.85)); }
+    }
+    .crown-badge {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 1.15rem;
+      border-radius: 20px;
+      background: radial-gradient(ellipse at 50% 0%, #0f3822 0%, #04110a 92%);
+      border: 1.5px solid #25e080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: crownFloat 3s ease-in-out infinite;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.85rem;
+    }
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+    }
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #f3f7f4;
+      margin-bottom: 0.6rem;
+    }
+    p {
+      color: #9eb3a7;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin-bottom: 1.25rem;
+    }
+    .bag-note {
+      background: rgba(24, 178, 103, 0.12);
+      border: 1px solid rgba(37, 224, 128, 0.32);
+      color: #7ef9d0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      margin-bottom: 1.35rem;
+    }
+    .retry-btn {
+      width: 100%;
+      padding: 0.9rem 1.25rem;
+      border: none;
+      border-radius: 12px;
+      background: #18b267;
+      color: #04110a;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(37, 224, 128, 0.4);
+      transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .retry-btn:hover {
+      background: #25e080;
+      transform: translateY(-1.5px);
+      box-shadow: 0 0 26px rgba(37, 224, 128, 0.65);
+    }
+    .retry-btn:active {
+      transform: scale(0.98);
+    }
+    .verse {
+      margin-top: 1.35rem;
+      font-size: 0.78rem;
+      color: #9eb3a7;
+    }
+    .verse strong { color: #18b267; }
+  </style>
+</head>
+<body>
+  <div class="scripture-bg" aria-hidden="true">
+    <div class="scripture-track">
+      Commit your actions to the LORD, and your plans will succeed. — Proverbs 16:3 (NLT) &bull; Trust in the LORD with all your heart; do not depend on your own understanding. — Proverbs 3:5 (NLT) &bull;
+    </div>
+    <div class="scripture-track">
+      Be strong and courageous! Do not be afraid or discouraged. For the LORD your God is with you wherever you go. — Joshua 1:9 (NLT) &bull;
+    </div>
+  </div>
+
+  <main class="offline-card">
+    <div class="crown-badge">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="#18b267" aria-hidden="true">
+        <path d="M3 18h18v2H3v-2zm0-11l5 4 4-6 4 6 5-4-2 9H5L3 7z"/>
+      </svg>
+    </div>
+
+    <div class="status-pill">
+      <span class="pulse-dot"></span>
+      <span id="conn-label">No Data Connection</span>
+    </div>
+
+    <h1>You're Offline</h1>
+    <p>Looks like your mobile data or Wi-Fi dropped. Reconnect to browse live <strong>@king_wader</strong> drops across all 47 counties in Kenya.</p>
+
+    <div class="bag-note" id="saved-bag-status">
+      Your shopping bag &amp; checkout details stay safely saved on this device.
+    </div>
+
+    <button type="button" class="retry-btn" id="retry-btn" onclick="window.location.href='/'">
+      Reconnect &amp; Open WADER
+    </button>
+
+    <div class="verse">
+      “Trust in the LORD with all your heart.” — <strong>Proverbs 3:5 (NLT)</strong>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      try {
+        const bag = JSON.parse(localStorage.getItem("wader_bag_v1") || "[]");
+        const count = bag.reduce((sum, item) => sum + Number(item.qty || 1), 0);
+        if (count > 0) {
+          document.getElementById("saved-bag-status").textContent =
+            `✓ Your ${count} saved bag ${count === 1 ? "item is" : "items are"} safe on this device until you reconnect.`;
+        }
+      } catch (e) {}
+
+      window.addEventListener("online", () => {
+        const pill = document.getElementById("conn-label");
+        const btn = document.getElementById("retry-btn");
+        if (pill) pill.textContent = "Back Online — Loading Drops...";
+        if (btn) btn.textContent = "Back Online! Opening Store...";
+        setTimeout(() => { window.location.href = "/"; }, 600);
+      });
+    })();
+  </script>
+</body>
+</html>
