@@ -4748,7 +4748,7 @@ function setCurrency(curr) {
     function renderCardMediaTag(productId, url, title) {
       if (!url) return `<span>#wadervibes</span>`;
       if (isVideoUrl(url)) {
-        const posterUrl = url.includes("https://cloudinary.com")
+        const posterUrl = url.includes("cloudinary.com")
           ? url.replace("/upload/", "/upload/so_0,f_jpg,q_auto,w_800/").replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, ".jpg")
           : "";
         const posterAttr = posterUrl ? `poster="${escapeHTML(posterUrl)}"` : "";
