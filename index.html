@@ -962,7 +962,9 @@
       opacity: 1;
       transform: translate3d(0, 0, 0);
       animation: none;
+      transition-delay: 0s !important;
     }
+
     @media (prefers-reduced-motion: reduce) {
       .wader-reveal,
       .wader-reveal.reveal-left,
@@ -988,7 +990,6 @@
       opacity: 0;
       animation: dropCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-
     /* Live Low-Stock Urgency Pulse (Stock <= 2) */
     @keyframes lowStockPulse {
       0%, 100% {
