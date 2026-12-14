@@ -27,6 +27,15 @@
       "purpose": "any maskable"
     }
   ],
+  "screenshots": [
+    {
+      "src": "splash-portrait.png",
+      "sizes": "1284x2778",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "WADER Official Drop Hub"
+    }
+  ],  
   "shortcuts": [
     {
       "name": "Track Order",
