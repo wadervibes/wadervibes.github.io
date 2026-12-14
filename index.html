@@ -6932,75 +6932,64 @@ loadRatings();
 </script>
 <script>
 (function () {
-  const revealObserver = new IntersectionObserver((entries, obs) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("revealed");
-        obs.unobserve(entry.target);
-      }
-    });
-  }, {
-    threshold: 0.08,
-    rootMargin: "0px 0px -25px 0px"
-  });
+  const supportsObserver = "IntersectionObserver" in window;
 
-  window.__WADER_SCROLL_OBSERVER__ = revealObserver;
+  const revealObserver = supportsObserver
+    ? new IntersectionObserver((entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("revealed");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.08,
+        rootMargin: "0px 0px -25px 0px"
+      })
+    : null;
+
+  const registerReveal = (el, delayMs = 0, dirClass = "") => {
+    if (!el) return;
+    el.classList.add("wader-reveal");
+    if (dirClass) el.classList.add(dirClass);
+    if (delayMs > 0) el.style.transitionDelay = `${delayMs}ms`;
+
+    if (!revealObserver) {
+      el.classList.add("revealed");
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => revealObserver.observe(el));
+    });
+  };
+
+  window.__WADER_SCROLL_OBSERVER__ = {
+    observe: (el) => registerReveal(el)
+  };
 
   document.addEventListener("DOMContentLoaded", () => {
-    // 1. Cascading Hero Elements (Pill -> Headline -> Subtitle -> NLT Scripture Box)
+    // 1. Cascading Hero Elements
     document.querySelectorAll(".hero .pov-pill, .hero h1, .hero p, .hero .verse-box").forEach((el, idx) => {
-      el.classList.add("wader-reveal");
-      el.style.transitionDelay = `${idx * 140}ms`;
-      revealObserver.observe(el);
+      registerReveal(el, idx * 140);
     });
 
     // 2. Department Filter Bar & Partner Shop Pills
-    const controlsBar = document.querySelector(".controls-bar");
-    if (controlsBar) {
-      controlsBar.classList.add("wader-reveal");
-      controlsBar.style.transitionDelay = "200ms";
-      revealObserver.observe(controlsBar);
-    }
-    const sellerPills = document.getElementById("seller-spot-pills");
-    if (sellerPills) {
-      sellerPills.classList.add("wader-reveal");
-      sellerPills.style.transitionDelay = "260ms";
-      revealObserver.observe(sellerPills);
-    }
+    registerReveal(document.querySelector(".controls-bar"), 200);
+    registerReveal(document.getElementById("seller-spot-pills"), 260);
 
     // 3. Drop Talk Community Section
-    const community = document.getElementById("wader-community-section");
-    if (community) {
-      community.classList.add("wader-reveal");
-      revealObserver.observe(community);
-    }
+    registerReveal(document.getElementById("wader-community-section"));
 
     // 4. Directional Split Glide on @king_wader Creator Hub
-    const creatorInfo = document.querySelector(".creator-info");
-    const socialLinks = document.querySelector(".social-links");
-    if (creatorInfo) {
-      creatorInfo.classList.add("wader-reveal", "reveal-left");
-      revealObserver.observe(creatorInfo);
-    }
-    if (socialLinks) {
-      socialLinks.classList.add("wader-reveal", "reveal-right");
-      socialLinks.style.transitionDelay = "140ms";
-      revealObserver.observe(socialLinks);
-    }
+    registerReveal(document.querySelector(".creator-info"), 0, "reveal-left");
+    registerReveal(document.querySelector(".social-links"), 140, "reveal-right");
 
     // 5. Staggered 3-Column Storefront Policies & Footer
     document.querySelectorAll(".policies > div").forEach((el, idx) => {
-      el.classList.add("wader-reveal");
-      el.style.transitionDelay = `${idx * 150}ms`;
-      revealObserver.observe(el);
+      registerReveal(el, idx * 150);
     });
-
-    const footerEl = document.querySelector("footer");
-    if (footerEl) {
-      footerEl.classList.add("wader-reveal");
-      footerEl.style.transitionDelay = "180ms";
-      revealObserver.observe(footerEl);
-    }
+    registerReveal(document.querySelector("footer"), 180);
   });
 })();
 </script>
