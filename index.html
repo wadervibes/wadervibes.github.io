@@ -936,29 +936,37 @@
       border-color: rgba(37, 224, 128, 0.65);
       box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 224, 128, 0.22), inset 0 1px 0 rgba(126, 249, 208, 0.22);
     }
-    /* --- Silky Scroll-Reveal Engine (With Automatic Fail-Safe) --- */
+    /* --- Ultra-Gentle Elementor-Style Scroll-Reveal Engine (With Automatic Fail-Safe) --- */
     @keyframes waderAutoReveal {
       to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0);
       }
     }
     .wader-reveal {
       opacity: 0;
-      transform: translateY(22px) scale(0.985);
+      transform: translate3d(0, 34px, 0);
       transition:
-        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      animation: waderAutoReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 1.4s forwards;
+        opacity 1.15s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: waderAutoReveal 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1.75s forwards;
       will-change: opacity, transform;
+    }
+    .wader-reveal.reveal-left {
+      transform: translate3d(-28px, 14px, 0);
+    }
+    .wader-reveal.reveal-right {
+      transform: translate3d(28px, 14px, 0);
     }
     .wader-reveal.revealed {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0);
       animation: none;
     }
     @media (prefers-reduced-motion: reduce) {
-      .wader-reveal {
+      .wader-reveal,
+      .wader-reveal.reveal-left,
+      .wader-reveal.reveal-right {
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
@@ -5040,7 +5048,7 @@ function setCurrency(curr) {
     card.className = "card wader-reveal";
     card.dataset.productId = item.id;
     if (String(FROZEN_VIEW_PRODUCT_ID) === String(item.id)) card.classList.add("price-frozen");
-    card.style.transitionDelay = `${(cardIdx % 2) * 90}ms`;
+    card.style.transitionDelay = `${(cardIdx % 3) * 120}ms`;
     card.addEventListener("pointerdown", () => freezeProductViewPrice(item.id));
     const safeTitle = escapeHTML(item.title);
     const safeDesc = escapeHTML(item.description || "Official @king_wader drop.");
@@ -6941,56 +6949,69 @@ loadRatings();
       }
     });
   }, {
-    threshold: 0.12,
-    rootMargin: "0px 0px -35px 0px"
+    threshold: 0.08,
+    rootMargin: "0px 0px -25px 0px"
   });
 
   window.__WADER_SCROLL_OBSERVER__ = revealObserver;
 
   document.addEventListener("DOMContentLoaded", () => {
-    const staticTargets = document.querySelectorAll(
-      ".hero, #wader-community-section, .creator-card, .policies > div"
-    );
-    staticTargets.forEach((el, idx) => {
+    // 1. Cascading Hero Elements (Pill -> Headline -> Subtitle -> NLT Scripture Box)
+    document.querySelectorAll(".hero .pov-pill, .hero h1, .hero p, .hero .verse-box").forEach((el, idx) => {
       el.classList.add("wader-reveal");
-      el.style.transitionDelay = `${(idx % 3) * 80}ms`;
+      el.style.transitionDelay = `${idx * 140}ms`;
       revealObserver.observe(el);
     });
+
+    // 2. Department Filter Bar & Partner Shop Pills
+    const controlsBar = document.querySelector(".controls-bar");
+    if (controlsBar) {
+      controlsBar.classList.add("wader-reveal");
+      controlsBar.style.transitionDelay = "200ms";
+      revealObserver.observe(controlsBar);
+    }
+    const sellerPills = document.getElementById("seller-spot-pills");
+    if (sellerPills) {
+      sellerPills.classList.add("wader-reveal");
+      sellerPills.style.transitionDelay = "260ms";
+      revealObserver.observe(sellerPills);
+    }
+
+    // 3. Drop Talk Community Section
+    const community = document.getElementById("wader-community-section");
+    if (community) {
+      community.classList.add("wader-reveal");
+      revealObserver.observe(community);
+    }
+
+    // 4. Directional Split Glide on @king_wader Creator Hub
+    const creatorInfo = document.querySelector(".creator-info");
+    const socialLinks = document.querySelector(".social-links");
+    if (creatorInfo) {
+      creatorInfo.classList.add("wader-reveal", "reveal-left");
+      revealObserver.observe(creatorInfo);
+    }
+    if (socialLinks) {
+      socialLinks.classList.add("wader-reveal", "reveal-right");
+      socialLinks.style.transitionDelay = "140ms";
+      revealObserver.observe(socialLinks);
+    }
+
+    // 5. Staggered 3-Column Storefront Policies & Footer
+    document.querySelectorAll(".policies > div").forEach((el, idx) => {
+      el.classList.add("wader-reveal");
+      el.style.transitionDelay = `${idx * 150}ms`;
+      revealObserver.observe(el);
+    });
+
+    const footerEl = document.querySelector("footer");
+    if (footerEl) {
+      footerEl.classList.add("wader-reveal");
+      footerEl.style.transitionDelay = "180ms";
+      revealObserver.observe(footerEl);
+    }
   });
 })();
 </script>
-<script>
-(function () {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const grid = document.getElementById("product-grid");
-  if (!grid) return;
-
-  grid.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    const mediaBox = e.target.closest(".card-img");
-    if (!mediaBox) return;
-    const media = mediaBox.querySelector("img, video");
-    if (!media) return;
-
-    const rect = mediaBox.getBoundingClientRect();
-    const xRatio = (e.clientX - rect.left) / rect.width - 0.5;
-    const yRatio = (e.clientY - rect.top) / rect.height - 0.5;
-
-    media.style.transition = "transform 0.12s ease-out";
-    media.style.transform = `scale(1.07) translate3d(${(-xRatio * 10).toFixed(1)}px, ${(-yRatio * 10).toFixed(1)}px, 0)`;
-  });
-
-  grid.addEventListener("pointerout", (e) => {
-    const mediaBox = e.target.closest(".card-img");
-    if (!mediaBox) return;
-    const media = mediaBox.querySelector("img, video");
-    if (!media) return;
-
-    media.style.transition = "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
-    media.style.transform = "";
-  });
-})();
-</script>        
 </body>
 </html>
