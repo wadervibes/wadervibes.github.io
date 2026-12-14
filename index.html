@@ -7025,6 +7025,82 @@ loadRatings();
     media.style.transform = "";
   });
 })();
-</script>    
+</script>  
+<script>
+(function () {
+  const grid = document.getElementById("product-grid");
+  if (!grid) return;
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let activeMediaBox = null;
+  let didSwipeCard = false;
+
+  // Prevent accidental lightbox open right after a horizontal swipe
+  grid.addEventListener("click", (e) => {
+    if (didSwipeCard) {
+      e.stopPropagation();
+      e.preventDefault();
+      didSwipeCard = false;
+    }
+  }, true);
+
+  grid.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    const mediaBox = e.target.closest(".card-img");
+    if (!mediaBox) return;
+    activeMediaBox = mediaBox;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    didSwipeCard = false;
+  }, { passive: true });
+
+  grid.addEventListener("touchend", (e) => {
+    if (!activeMediaBox || !e.changedTouches.length) return;
+    const mediaBox = activeMediaBox;
+    activeMediaBox = null;
+
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+
+    // Only trigger on clear horizontal swipes (ignore vertical page scrolling)
+    if (Math.abs(dx) < 38 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+
+    const card = mediaBox.closest(".card[data-product-id]");
+    if (!card) return;
+    const productId = Number(card.dataset.productId);
+    const item = ALL_PRODUCTS.find(p => Number(p.id) === productId);
+    if (!item) return;
+
+    // Build full list of views (main image + all colorway/angle variants)
+    const mainImg = sanitizeHttpUrl(item.image_url);
+    const variants = normalizeColorVariants(item);
+    const slides = [];
+    if (mainImg && !variants.some(v => v.image_url === mainImg)) {
+      slides.push({ name: "Main View", image_url: mainImg, isVariant: false });
+    }
+    variants.forEach(v => slides.push({ name: v.name, image_url: v.image_url, isVariant: true }));
+    if (slides.length <= 1) return;
+
+    didSwipeCard = true;
+    setTimeout(() => { didSwipeCard = false; }, 350);
+
+    const chosen = cardSelectedColors[productId];
+    let curIdx = chosen ? slides.findIndex(s => s.name === chosen.name) : 0;
+    if (curIdx < 0) curIdx = 0;
+
+    const dir = dx < 0 ? 1 : -1;
+    const nextSlide = slides[(curIdx + dir + slides.length) % slides.length];
+
+    const dots = Array.from(card.querySelectorAll(".swatch-dot"));
+    const matchingDot = dots.find(d => d.title === nextSlide.name) || null;
+    if (!nextSlide.isVariant) {
+      dots.forEach(d => { d.style.outline = "none"; d.style.transform = "scale(1)"; });
+    }
+
+    switchCardColor(productId, nextSlide.name, nextSlide.image_url, matchingDot);
+  }, { passive: true });
+})();
+</script>  
 </body>
 </html>
