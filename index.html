@@ -4836,13 +4836,14 @@ function setCurrency(curr) {
       if (labelEl) labelEl.textContent = current.name;
 
       pillsEl.innerHTML = variants.map(v => `
-        <button type="button" onclick="selectDropColor('${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}')"
+        <button type="button" data-cname="${escapeHTML(v.name)}" data-cimg="${escapeHTML(v.image_url)}"
+          onclick="selectDropColor(this.dataset.cname, this.dataset.cimg)"
           style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; cursor:pointer;
           border:1px solid ${v.name === activeColor ? "#25e080" : "var(--border)"};
           background:${v.name === activeColor ? "rgba(24,178,103,0.2)" : "rgba(255,255,255,0.04)"};
           color:${v.name === activeColor ? "#7ef9d0" : "var(--text-main)"};">
           <span style="width:11px; height:11px; border-radius:999px; background:${getColorSwatchHex(v.name)}; border:1px solid rgba(255,255,255,0.4);"></span>
-          ${v.name}
+          ${escapeHTML(v.name)}
         </button>
       `).join("");
     }
