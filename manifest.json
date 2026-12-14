@@ -1,0 +1,56 @@
+{
+  "name": "WADER | Official Shop of @king_wader",
+  "short_name": "WADER",
+  "description": "Curated kicks, heavyweight streetwear, and exclusive plugs picked by @king_wader. Nationwide delivery across all 47 counties in Kenya.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07130d",
+  "theme_color": "#07130d",
+  "categories": [
+    "shopping",
+    "fashion",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Track Order",
+      "short_name": "Track",
+      "description": "Unlock live delivery status with your Order PIN",
+      "url": "/?action=track",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Shopping Bag",
+      "short_name": "Bag",
+      "description": "View your @king_wader shopping bag",
+      "url": "/?action=bag",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
