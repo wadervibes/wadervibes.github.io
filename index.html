@@ -1226,6 +1226,35 @@
       }
     }
     .card-img { cursor: zoom-in; }
+    .card-img.loupe-active { cursor: none; }
+
+    .wader-loupe-lens {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 145px;
+      height: 145px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 4;
+      border: 2px solid #25e080;
+      background-repeat: no-repeat;
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.78),
+        0 0 22px rgba(37, 224, 128, 0.55),
+        inset 0 0 18px rgba(37, 224, 128, 0.24),
+        inset 0 2px 6px rgba(255, 255, 255, 0.35);
+      opacity: 0;
+      transform: translate3d(-999px, -999px, 0) scale(0.72);
+      transition: opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity, background-position;
+    }
+    .wader-loupe-lens.visible {
+      opacity: 1;
+    }
+    @media (hover: none), (pointer: coarse) {
+      .wader-loupe-lens { display: none !important; }
+    }
     .zoom-hint-badge {
       position: absolute;
       bottom: 10px;
@@ -7028,79 +7057,130 @@ loadRatings();
 </script>  
 <script>
 (function () {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
   const grid = document.getElementById("product-grid");
   if (!grid) return;
 
-  let touchStartX = 0;
-  let touchStartY = 0;
-  let activeMediaBox = null;
-  let didSwipeCard = false;
+  const LENS_SIZE = 145;
+  const HALF_LENS = LENS_SIZE / 2;
+  const ZOOM = 2.3;
+  const LERP = 0.17; // Fluid spring-glide smoothing factor
 
-  // Prevent accidental lightbox open right after a horizontal swipe
-  grid.addEventListener("click", (e) => {
-    if (didSwipeCard) {
-      e.stopPropagation();
-      e.preventDefault();
-      didSwipeCard = false;
+  let activeBox = null;
+  let activeLens = null;
+  let targetX = 0, targetY = 0;
+  let currentX = 0, currentY = 0;
+  let targetScale = 0.72, currentScale = 0.72;
+  let rafId = null;
+
+  function ensureLens(mediaBox, imgEl) {
+    let lens = mediaBox.querySelector(".wader-loupe-lens");
+    if (!lens) {
+      lens = document.createElement("div");
+      lens.className = "wader-loupe-lens";
+      mediaBox.appendChild(lens);
     }
-  }, true);
+    const src = imgEl.currentSrc || imgEl.src;
+    if (src && lens.dataset.src !== src) {
+      lens.style.backgroundImage = `url("${src.replace(/"/g, '\\"')}")`;
+      lens.dataset.src = src;
+    }
+    return lens;
+  }
 
-  grid.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
+  function renderLensFrame() {
+    if (!activeBox || !activeLens) {
+      rafId = null;
+      return;
+    }
+
+    currentX += (targetX - currentX) * LERP;
+    currentY += (targetY - currentY) * LERP;
+    currentScale += (targetScale - currentScale) * 0.2;
+
+    const w = activeBox.clientWidth;
+    const h = activeBox.clientHeight;
+    if (w > 0 && h > 0) {
+      const bgW = w * ZOOM;
+      const bgH = h * ZOOM;
+      const bgX = HALF_LENS - currentX * ZOOM;
+      const bgY = HALF_LENS - currentY * ZOOM;
+
+      activeLens.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
+      activeLens.style.backgroundPosition = `${bgX.toFixed(1)}px ${bgY.toFixed(1)}px`;
+    }
+
+    activeLens.style.transform = `translate3d(${(currentX - HALF_LENS).toFixed(2)}px, ${(currentY - HALF_LENS).toFixed(2)}px, 0) scale(${currentScale.toFixed(3)})`;
+
+    const settled =
+      Math.abs(targetX - currentX) < 0.08 &&
+      Math.abs(targetY - currentY) < 0.08 &&
+      Math.abs(targetScale - currentScale) < 0.005;
+
+    if (!settled || activeLens.classList.contains("visible")) {
+      rafId = requestAnimationFrame(renderLensFrame);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function hideActiveLens() {
+    if (activeBox) activeBox.classList.remove("loupe-active");
+    if (activeLens) activeLens.classList.remove("visible");
+    targetScale = 0.72;
+    activeBox = null;
+  }
+
+  grid.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
     const mediaBox = e.target.closest(".card-img");
-    if (!mediaBox) return;
-    activeMediaBox = mediaBox;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    didSwipeCard = false;
-  }, { passive: true });
-
-  grid.addEventListener("touchend", (e) => {
-    if (!activeMediaBox || !e.changedTouches.length) return;
-    const mediaBox = activeMediaBox;
-    activeMediaBox = null;
-
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-
-    // Only trigger on clear horizontal swipes (ignore vertical page scrolling)
-    if (Math.abs(dx) < 38 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
-
-    const card = mediaBox.closest(".card[data-product-id]");
-    if (!card) return;
-    const productId = Number(card.dataset.productId);
-    const item = ALL_PRODUCTS.find(p => Number(p.id) === productId);
-    if (!item) return;
-
-    // Build full list of views (main image + all colorway/angle variants)
-    const mainImg = sanitizeHttpUrl(item.image_url);
-    const variants = normalizeColorVariants(item);
-    const slides = [];
-    if (mainImg && !variants.some(v => v.image_url === mainImg)) {
-      slides.push({ name: "Main View", image_url: mainImg, isVariant: false });
-    }
-    variants.forEach(v => slides.push({ name: v.name, image_url: v.image_url, isVariant: true }));
-    if (slides.length <= 1) return;
-
-    didSwipeCard = true;
-    setTimeout(() => { didSwipeCard = false; }, 350);
-
-    const chosen = cardSelectedColors[productId];
-    let curIdx = chosen ? slides.findIndex(s => s.name === chosen.name) : 0;
-    if (curIdx < 0) curIdx = 0;
-
-    const dir = dx < 0 ? 1 : -1;
-    const nextSlide = slides[(curIdx + dir + slides.length) % slides.length];
-
-    const dots = Array.from(card.querySelectorAll(".swatch-dot"));
-    const matchingDot = dots.find(d => d.title === nextSlide.name) || null;
-    if (!nextSlide.isVariant) {
-      dots.forEach(d => { d.style.outline = "none"; d.style.transform = "scale(1)"; });
+    if (!mediaBox) {
+      hideActiveLens();
+      return;
     }
 
-    switchCardColor(productId, nextSlide.name, nextSlide.image_url, matchingDot);
-  }, { passive: true });
+    const imgEl = mediaBox.querySelector("img");
+    if (!imgEl) {
+      // Skip loupe on demo videos so video playback stays unobstructed
+      hideActiveLens();
+      return;
+    }
+
+    const rect = mediaBox.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+
+    if (activeBox !== mediaBox) {
+      hideActiveLens();
+      activeBox = mediaBox;
+      activeLens = ensureLens(mediaBox, imgEl);
+      currentX = x;
+      currentY = y;
+      currentScale = 0.72;
+      activeBox.classList.add("loupe-active");
+      requestAnimationFrame(() => {
+        if (activeLens) activeLens.classList.add("visible");
+      });
+    } else {
+      // Keep lens image synced if user clicks a colorway dot while hovering
+      activeLens = ensureLens(mediaBox, imgEl);
+      if (!activeLens.classList.contains("visible")) {
+        activeLens.classList.add("visible");
+      }
+    }
+
+    targetX = x;
+    targetY = y;
+    targetScale = 1;
+
+    if (!rafId) {
+      rafId = requestAnimationFrame(renderLensFrame);
+    }
+  });
+
+  grid.addEventListener("pointerleave", hideActiveLens);
 })();
-</script>  
+</script>
 </body>
 </html>
