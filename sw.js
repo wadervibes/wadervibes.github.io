@@ -1,4 +1,4 @@
-const CACHE_NAME = "wadervibes-pwa-v3";
+const CACHE_NAME = "wadervibes-pwa-v4";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [
   "/",
@@ -6,7 +6,9 @@ const APP_SHELL = [
   "/offline.html",
   "/manifest.json",
   "/icon-192.png",
-  "/icon-512.png"
+  "/icon-512.png",
+  "/splash-ios.png",
+  "/splash-portrait.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -52,8 +54,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
         .catch(() =>
