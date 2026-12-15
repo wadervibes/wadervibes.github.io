@@ -3063,7 +3063,12 @@
 
     function saveWishlistState() {
       localStorage.setItem("wader_saved_v1", JSON.stringify(WADER_SAVED));
+      if (WADER_SAVED.length === 0 && onlySavedFilter) {
+        onlySavedFilter = false;
+        if (typeof renderProducts === "function") renderProducts();
+      }
       updateHeaderBagBadge();
+      if (typeof renderSellerPills === "function") renderSellerPills();
     }
 
     function updateHeaderBagBadge() {
