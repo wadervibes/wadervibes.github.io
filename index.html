@@ -6721,8 +6721,9 @@ loadRatings();
     box.style.color = isError ? "#fca5a5" : "#7ef9d0";
   }
 
-    let waderCommentsExpanded = false;
+  let waderCommentsExpanded = false;
   let lastTopCommentId = null;
+  let commentRenderSeq = 0;
 
   function buildCommentCardHTML(c) {
     const likes = Number(c.likes || 0);
@@ -6782,12 +6783,13 @@ loadRatings();
     }
   };
 
-  async function renderWaderComments() {
+  async function renderWaderComments(skipPrefetch = false) {
     const listEl = document.getElementById("wader-comments-list");
     if (!listEl) return;
+    const reqId = ++commentRenderSeq;
 
     try {
-      const prefComments = window.__WADER_PREFETCH__?.comments;
+      const prefComments = !skipPrefetch ? window.__WADER_PREFETCH__?.comments : null;
       if (window.__WADER_PREFETCH__) window.__WADER_PREFETCH__.comments = null;
       const rows = prefComments
         ? await prefComments
@@ -6795,6 +6797,7 @@ loadRatings();
             if (!r.ok) throw new Error("Server waking up");
             return r.json();
           });
+      if (reqId !== commentRenderSeq) return;
       if (!rows) throw new Error("Server waking up");
 
             if (!Array.isArray(rows) || rows.length === 0) {
@@ -6974,7 +6977,7 @@ loadRatings();
       }
 
       setTimeout(() => showCommentStatus("", false), 4500);
-      await renderWaderComments();
+      await renderWaderComments(true);
     } catch (err) {
       showCommentStatus("Network error—Render server may still be waking up. Tap Post again.", true);
         } finally {
