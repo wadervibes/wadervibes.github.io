@@ -1193,6 +1193,22 @@
       box-shadow: 0 0 8px #25e080;
     }
 
+    /* Standalone App Launch Splash Overlay (Uses tall splash-portrait.png) */
+    #wader-launch-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #07130d url("splash-portrait.png") center center / cover no-repeat;
+      opacity: 1;
+      pointer-events: all;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #wader-launch-splash.fade-out {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
     /* Floating PWA Install App Pill */
     #wader-pwa-install {
       position: fixed;
@@ -2134,6 +2150,30 @@
  </style>
 </head>
 <body>
+  <script>
+    (function () {
+      const isAppMode =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true ||
+        new URLSearchParams(window.location.search).get("source") === "pwa";
+      if (!isAppMode) return;
+
+      const splash = document.createElement("div");
+      splash.id = "wader-launch-splash";
+      splash.setAttribute("aria-hidden", "true");
+      document.body.appendChild(splash);
+
+      const dismissSplash = () => {
+        if (!splash || splash.dataset.dismissed) return;
+        splash.dataset.dismissed = "1";
+        splash.classList.add("fade-out");
+        setTimeout(() => splash.remove(), 480);
+      };
+
+      setTimeout(dismissSplash, 1150);
+      window.addEventListener("load", () => setTimeout(dismissSplash, 650), { once: true });
+    })();
+  </script>
   <!-- Running NLT Scripture Backdrop -->
   <div class="scripture-bg" aria-hidden="true">
     <div class="scripture-track">
