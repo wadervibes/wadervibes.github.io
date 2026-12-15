@@ -4333,6 +4333,7 @@ function setCurrency(curr) {
     let activeSubCategory = "all";
     let activeSellerShop = "all";
     let onlyMyCityFilter = false;
+    let onlySavedFilter = false;
 
     const KENYA_COUNTY_COORDS = {
       "mombasa": [-4.0435, 39.6682], "kwale": [-4.1816, 39.4606], "kilifi": [-3.5107, 39.9093],
@@ -4930,6 +4931,10 @@ function setCurrency(curr) {
 
       const savedCounty = (document.getElementById("cust-county")?.value || "").trim();
       const nearMeLabel = savedCounty ? `Near Me (${escapeHTML(savedCounty)})` : "Near Me";
+      const savedCount = Array.isArray(WADER_SAVED) ? WADER_SAVED.length : 0;
+      const savedPillStyle = onlySavedFilter
+        ? "background:#e11d48; border-color:#fb7185; color:#ffffff; box-shadow:0 0 14px rgba(225,29,72,0.5);"
+        : (savedCount > 0 ? "border-color:rgba(251,113,133,0.45); color:#fda4af;" : "");
 
       wrap.style.display = "flex";
       wrap.innerHTML = `
@@ -4947,7 +4952,20 @@ function setCurrency(curr) {
         ${isShopFiltered ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; border-color:rgba(255,255,255,0.22); color:#9eb5a7;" title="Show All Shops" onclick="setSellerShopFilter('all')">✕</button>` : ""}
         <button type="button" class="seller-pill-btn ${onlyMyCityFilter ? "active" : ""}" onclick="toggleMyCityFilter(this)">${SVG_PIN_SM} ${nearMeLabel}</button>
         ${savedCounty ? `<button type="button" class="seller-pill-btn" style="padding:0.36rem 0.65rem; font-size:0.72rem;" title="Change County" onclick="_pendingNearMeAfterPick=true; openCountyVerificationModal()">✎</button>` : ""}
+        <button type="button" class="seller-pill-btn ${onlySavedFilter ? "active" : ""}" style="${savedPillStyle}" onclick="toggleSavedFilter()">
+          <span>${onlySavedFilter ? "♥" : "♡"} Saved${savedCount > 0 ? ` (${savedCount})` : ""}</span>
+        </button>
       `;
+    }
+
+    function toggleSavedFilter() {
+      if (!onlySavedFilter && (!WADER_SAVED || WADER_SAVED.length === 0)) {
+        showWaderToast("Tap the ♡ heart on any drop to save it to your Wishlist first!");
+        return;
+      }
+      onlySavedFilter = !onlySavedFilter;
+      renderSellerPills();
+      renderProducts();
     }
 
     let activeSize = null;
@@ -5389,8 +5407,9 @@ function setCurrency(curr) {
         item.dropNumber === query;
       const activeCounty = (document.getElementById("cust-county")?.value || "").trim();
       const activeCity = (document.getElementById("cust-city")?.value || "").trim();
-      const matchesCity = !onlyMyCityFilter || !activeCounty || isBuyerInAllowedRegions(item, activeCounty, activeCity).inRegion;      
-      return matchesDept && matchesSub && matchesSeller && matchesCity && matchesQuery;
+      const matchesCity = !onlyMyCityFilter || !activeCounty || isBuyerInAllowedRegions(item, activeCounty, activeCity).inRegion;
+      const matchesSaved = !onlySavedFilter || isItemInWishlist(item.id);
+      return matchesDept && matchesSub && matchesSeller && matchesCity && matchesSaved && matchesQuery;
     });
       if (filtered.length === 0) {
         const searchedAdult = !isAgeVerified && isAdultFlag(query);
