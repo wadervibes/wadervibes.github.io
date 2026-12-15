@@ -6013,6 +6013,7 @@ function updatePaymentEligibility() {
       const { qty, sizeSummary, finalTotalUsd, orderTitle } = getCheckoutTotals();
       const priceVal = finalTotalUsd;
 
+      const singleSizeEntries = Object.entries(selectedSizeCounts).filter(([, q]) => Number(q) > 0);
       const orderItems = isCartCheckoutMode
         ? WADER_BAG.map(x => ({
             product_id: x.id,
@@ -6020,12 +6021,19 @@ function updatePaymentEligibility() {
             color: x.color || "",
             quantity: Number(x.qty || 1)
           }))
-        : [{
-            product_id: activeProduct.id,
-            size: sizeSummary,
-            color: activeColor || "",
-            quantity: qty
-          }];
+        : (singleSizeEntries.length > 0
+            ? singleSizeEntries.map(([sz, q]) => ({
+                product_id: activeProduct.id,
+                size: activeColor ? `${activeColor} — ${sz}` : sz,
+                color: activeColor || "",
+                quantity: Number(q)
+              }))
+            : [{
+                product_id: activeProduct.id,
+                size: sizeSummary,
+                color: activeColor || "",
+                quantity: qty
+              }]);
 
       if (selectedPayMethod === "pod") {
         const submitBtn = document.getElementById("submit-order-btn");
