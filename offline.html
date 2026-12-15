@@ -198,13 +198,25 @@
         }
       } catch (e) {}
 
-      window.addEventListener("online", () => {
+      let redirecting = false;
+      function goOnline() {
+        if (redirecting) return;
+        redirecting = true;
         const pill = document.getElementById("conn-label");
         const btn = document.getElementById("retry-btn");
         if (pill) pill.textContent = "Back Online — Loading Drops...";
         if (btn) btn.textContent = "Back Online! Opening Store...";
         setTimeout(() => { window.location.href = "/"; }, 600);
-      });
+      }
+
+      window.addEventListener("online", goOnline);
+
+      setInterval(() => {
+        if (redirecting) return;
+        fetch("/manifest.json?ping=" + Date.now(), { cache: "no-store" })
+          .then((res) => { if (res && res.ok) goOnline(); })
+          .catch(() => {});
+      }, 4000);
     })();
   </script>
 </body>
