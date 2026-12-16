@@ -3799,10 +3799,10 @@
     lbSlides = combined;
     if (!lbSlides.length) return;
 
+    const chosen = cardSelectedColors[item.id];
     if (detailPlateIdx >= 0 && (detailStartIndex + detailPlateIdx) < lbSlides.length) {
       lbIndex = detailStartIndex + detailPlateIdx;
     } else {
-      const chosen = cardSelectedColors[item.id];
       const matchedIdx = chosen ? lbSlides.findIndex(s => !s.isDetailPlate && s.name === chosen.name) : -1;
       lbIndex = matchedIdx >= 0 ? matchedIdx : 0;
     }
@@ -3946,9 +3946,9 @@
         const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
         const isOutOfStock = !isAffiliate && Number(lbProduct.stock_quantity ?? 7) <= 0;
 
-        orderBtn.style.background = "";
-        orderBtn.style.border = "";
-        orderBtn.style.color = "";
+        orderBtn.style.background = "var(--accent)";
+        orderBtn.style.border = "none";
+        orderBtn.style.color = "#04110a";
         bagBtn.style.display = (isAffiliate || isOutOfStock) ? "none" : "inline-block";
         orderBtn.disabled = isOutOfStock;
         orderBtn.textContent = isAffiliate ? "Shop Partner Flag ↗" : (isOutOfStock ? "Sold Out" : "Order This Look");
