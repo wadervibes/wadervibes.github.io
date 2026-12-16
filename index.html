@@ -5616,7 +5616,7 @@ function setCurrency(curr) {
           </div>
         </div>
         <p class="card-desc">${safeDesc}</p>
-        {((item.description || "").trim().length > 55 || (item.specs || "").trim().length > 0) ? `
+        ${((item.description || "").trim().length > 55 || (item.specs || "").trim().length > 0) ? `
           <button type="button" class="desc-more-btn" onclick="openProductDescriptionModal(${Number(item.id)})">
             <span>Details &amp; Specs</span>
             <span>▾</span>
