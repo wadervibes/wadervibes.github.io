@@ -5503,15 +5503,20 @@ function setCurrency(curr) {
     const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
     const partnerLink = (item.affiliate_url || item.external_url || "").trim();
     const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
-    const priceVal = formatPrice(item.price_usd || item.price || 0);
+    const variants = normalizeColorVariants(item);
+    const initialVariant = cardSelectedColors[item.id] || variants[0] || null;
+    const defaultSize = sizes[0] || "Standard";
+    const initVInfo = resolveVariantPriceAndStock(item, defaultSize, initialVariant ? initialVariant.name : "");
+    const priceVal = formatPrice(initVInfo.priceUsd);
+    const compareUsd = Number(item.compare_price_usd || 0);
+    const hasDeal = compareUsd > initVInfo.priceUsd;
+    const discountPct = hasDeal ? Math.round(((compareUsd - initVInfo.priceUsd) / compareUsd) * 100) : 0;
+    const bulkBadgeText = parseBulkRuleLabel(item);
     const isPartnerItem = Boolean(item.seller_id || item.seller_shop_name || String(item.tag || "").toLowerCase().includes("partner"));
     const badgeLabel = isPartnerItem ? "Partner Shop" : (item.tag || (isAffiliate ? "Featured Plug" : "#wadervibes"));
     const stockCount = Number(item.stock_quantity ?? 7);
     const isOutOfStock = !isAffiliate && stockCount <= 0;
     const isLowStock = !isAffiliate && stockCount > 0 && stockCount <= 2;
-
-    const variants = normalizeColorVariants(item);
-    const initialVariant = cardSelectedColors[item.id] || variants[0] || null;
     const displayImg = (initialVariant && initialVariant.image_url) || item.image_url;
     const swatchesHTML = variants.length
       ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:4px 0 8px;">
@@ -5605,9 +5610,13 @@ function setCurrency(curr) {
             <span>▾</span>
           </button>
         ` : `<div style="margin-bottom:0.4rem;"></div>`}
+        ${bulkBadgeText ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.42); border-radius:7px; padding:2px 8px; margin-bottom:6px;">🔥 ${escapeHTML(bulkBadgeText)}</div>` : ""}
         <div class="price-row">
-          <span class="price">${escapeHTML(priceVal)}</span>
-          ${stockStatusHTML}
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span class="price" id="card-price-${Number(item.id)}">${escapeHTML(priceVal)}</span>
+            ${hasDeal ? `<div style="display:flex; align-items:center; gap:5px;"><span style="font-size:0.74rem; color:var(--text-muted); text-decoration:line-through;">${escapeHTML(formatPrice(compareUsd))}</span><span style="background:rgba(225,29,72,0.18); border:1px solid rgba(251,113,133,0.45); color:#fda4af; font-size:0.66rem; font-weight:900; padding:1px 6px; border-radius:999px;">-${discountPct}%</span></div>` : ""}
+          </div>
+          <span id="card-stock-${Number(item.id)}">${stockStatusHTML}</span>
         </div>
      ${isAffiliate || isOutOfStock ? "" : `
        <input type="hidden" id="size-${Number(item.id)}" value="${escapeHTML(sizes[0])}" />
@@ -5692,7 +5701,11 @@ function openProductDescriptionModal(productId) {
   document.getElementById("desc-modal-badge").textContent = item.tag || "#WADERVIBES";
   document.getElementById("desc-modal-title").textContent = item.title || "Drop Details";
   document.getElementById("desc-modal-meta").textContent = `${priceStr} • Sizes: ${sizesList} • ${shopLabel}`;
-  document.getElementById("desc-modal-text").textContent = (item.description || "Official @king_wader drop.").trim();
+  const specsBlock = String(item.specs || "").trim();
+  const fullNotes = specsBlock
+    ? `HIGHLIGHTS & SPECS:\n${specsBlock}\n\nDETAILS:\n${(item.description || "Official @king_wader drop.").trim()}`
+    : (item.description || "Official @king_wader drop.").trim();
+  document.getElementById("desc-modal-text").textContent = fullNotes;
 
   const orderBtn = document.getElementById("desc-modal-order-btn");
   const partnerLink = (item.affiliate_url || item.external_url || "").trim();
@@ -5902,12 +5915,34 @@ function updatePaymentEligibility() {
         ? WADER_BAG.reduce((s, x) => s + x.qty, 0)
         : Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
 
+      let singleItemRawUsd = 0;
+      if (!isCartCheckoutMode && activeProduct) {
+        const activeEntries = Object.entries(selectedSizeCounts).filter(([, q]) => Number(q) > 0);
+        if (activeEntries.length > 0) {
+          singleItemRawUsd = activeEntries.reduce((sum, [sz, q]) => {
+            const vPrice = resolveVariantPriceAndStock(activeProduct, sz, activeColor).priceUsd;
+            return sum + (vPrice * Number(q));
+          }, 0);
+        } else {
+          singleItemRawUsd = resolveVariantPriceAndStock(activeProduct, activeSize, activeColor).priceUsd * qty;
+        }
+        singleItemRawUsd = +Math.max(0, singleItemRawUsd - calcBulkDiscountUsd(activeProduct, singleItemRawUsd / qty, qty)).toFixed(2);
+      }
+
+      const bagBulkSavings = isCartCheckoutMode
+        ? +WADER_BAG.reduce((s, x) => s + calcBulkDiscountUsd(x, x.price_usd, x.qty), 0).toFixed(2)
+        : 0;
+
       const rawSubtotalUsd = isCartCheckoutMode
-        ? +WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
-        : +(Number(activeProduct.price_usd || activeProduct.price || 0) * qty).toFixed(2);
+        ? +Math.max(0, WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0) - bagBulkSavings).toFixed(2)
+        : singleItemRawUsd;
+
+      const officialBagBulk = isCartCheckoutMode
+        ? +WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + calcBulkDiscountUsd(x, x.price_usd, x.qty), 0).toFixed(2)
+        : 0;
 
       const officialSubtotalUsd = isCartCheckoutMode
-        ? +WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
+        ? +Math.max(0, WADER_BAG.filter(x => !x.seller_id).reduce((s, x) => s + (x.price_usd * x.qty), 0) - officialBagBulk).toFixed(2)
         : (!activeProduct.seller_id ? rawSubtotalUsd : 0);
 
       const sizeSummary = isCartCheckoutMode
