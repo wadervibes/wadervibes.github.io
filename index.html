@@ -3787,14 +3787,23 @@
     const matchedIdx = chosen ? lbSlides.findIndex(s => s.name === chosen.name) : -1;
     lbIndex = matchedIdx >= 0 ? matchedIdx : 0;
 
-    document.getElementById("lb-title").textContent = `${item.title} • ${formatPrice(item.price_usd || item.price || 0)}`;
+    const initLbSize = document.getElementById(`size-${item.id}`)?.value || (Array.isArray(item.sizes) && item.sizes[0]) || "Standard";
+    const initLbPrice = resolveVariantPriceAndStock(item, initLbSize, chosen ? chosen.name : "").priceUsd;
+    document.getElementById("lb-title").textContent = `${item.title} • ${formatPrice(initLbPrice)}`;
 
     const specsDrawer = document.getElementById("lb-specs-drawer");
     const specsToggle = document.getElementById("lb-specs-toggle");
     if (specsDrawer) {
       specsDrawer.classList.remove("open");
       const sizesStr = Array.isArray(item.sizes) && item.sizes.length ? item.sizes.join(", ") : "Standard";
-      specsDrawer.textContent = `Available Sizes: ${sizesStr}\n\n${(item.description || "Official @king_wader drop.").trim()}`;
+      const specsStr = String(item.specs || "").trim();
+      const bulkStr = parseBulkRuleLabel(item);
+      specsDrawer.textContent = [
+        `Available Sizes: ${sizesStr}`,
+        bulkStr ? `Multi-Buy Deal: ${bulkStr}` : "",
+        specsStr ? `\nHighlights & Specs:\n${specsStr}` : "",
+        `\n${(item.description || "Official @king_wader drop.").trim()}`
+      ].filter(Boolean).join("\n");
     }
     if (specsToggle) specsToggle.textContent = "Specs ▾";
 
@@ -3882,6 +3891,9 @@
 
     if (lbProduct && slide.isVariant) {
       cardSelectedColors[lbProduct.id] = { name: slide.name, image_url: slide.image_url };
+      const curSize = document.getElementById(`size-${lbProduct.id}`)?.value || (Array.isArray(lbProduct.sizes) && lbProduct.sizes[0]) || "Standard";
+      const liveLbPrice = resolveVariantPriceAndStock(lbProduct, curSize, slide.name).priceUsd;
+      document.getElementById("lb-title").textContent = `${lbProduct.title} • ${formatPrice(liveLbPrice)}`;      
       const cardImg = document.getElementById(`card-img-${lbProduct.id}`);
       if (cardImg && cardImg.tagName === "IMG") cardImg.src = slide.image_url;
     }
@@ -5604,7 +5616,7 @@ function setCurrency(curr) {
           </div>
         </div>
         <p class="card-desc">${safeDesc}</p>
-        ${(item.description || "").trim().length > 55 ? `
+        {((item.description || "").trim().length > 55 || (item.specs || "").trim().length > 0) ? `
           <button type="button" class="desc-more-btn" onclick="openProductDescriptionModal(${Number(item.id)})">
             <span>Details &amp; Specs</span>
             <span>▾</span>
