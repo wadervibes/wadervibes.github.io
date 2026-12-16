@@ -3320,7 +3320,9 @@
       }
       
       const existing = WADER_BAG.find(x => x.id === item.id && x.size === size && x.color === color);
-      const currentInBagForProduct = WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
+      const currentInBagForProduct = vInfo.hasVariantStock
+        ? (existing ? existing.qty : 0)
+        : WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
 
       if (currentInBagForProduct >= maxStock) {
         showWaderToast(`Only ${maxStock} unit(s) of ${item.title} available in stock.`, true);
@@ -5901,8 +5903,8 @@ function updatePaymentEligibility() {
         : Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
 
       const orderItems = isCartCheckoutMode
-        ? WADER_BAG.map(x => ({ product_id: x.id, quantity: Number(x.qty || 1) }))
-        : [{ product_id: activeProduct.id, quantity: qty }];
+        ? WADER_BAG.map(x => ({ product_id: x.id, size: x.size || "Standard", color: x.color || "", quantity: Number(x.qty || 1) }))
+        : [{ product_id: activeProduct.id, size: activeSize || "Standard", color: activeColor || "", quantity: qty }];
 
       applyBtn.disabled = true;
       applyBtn.textContent = "...";
