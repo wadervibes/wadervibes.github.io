@@ -5243,6 +5243,37 @@ function setCurrency(curr) {
       return `<img id="card-img-${Number(productId)}" src="${escapeHTML(url)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async" />`;
     }
 
+    function toRomanNumeral(num) {
+      const n = Math.max(1, Math.floor(Number(num) || 1));
+      const map = [
+        [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+        [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+        [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]
+      ];
+      let rem = n, out = "";
+      for (const [val, sym] of map) {
+        while (rem >= val) { out += sym; rem -= val; }
+      }
+      return out;
+    }
+
+    function normalizeDetailImages(item) {
+      if (!item || !item.detail_images) return [];
+      let raw = item.detail_images;
+      if (typeof raw === "string") {
+        try { raw = JSON.parse(raw); } catch (e) { raw = raw.split(/\r?\n|,/); }
+      }
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map(u => sanitizeHttpUrl(u))
+        .filter(Boolean)
+        .map((url, idx) => ({
+          roman: toRomanNumeral(idx + 1),
+          name: `Detail ${toRomanNumeral(idx + 1)}`,
+          image_url: url
+        }));
+    }
+    
     function renderMiniThumbTag(rawUrl, title, sizePx = 54) {
       const clean = sanitizeHttpUrl(rawUrl);
       if (!clean) return "";
@@ -5575,6 +5606,19 @@ function setCurrency(curr) {
           }).join("")}
         </div>`
       : "";
+    const detailPlates = normalizeDetailImages(item);
+    const detailPlatesHTML = detailPlates.length
+      ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin:2px 0 8px;">
+          <span style="font-size:0.68rem; font-weight:800; color:#9eb5a7; text-transform:uppercase; letter-spacing:0.04em;">Details:</span>
+          ${detailPlates.map((d, dIdx) => `
+            <button type="button" title="View Detail Photo ${d.roman} (View Only)"
+              onclick="event.stopPropagation(); openProductLightbox(${Number(item.id)}, ${dIdx})"
+              style="padding:2px 8px; border-radius:6px; font-size:0.7rem; font-weight:900; font-family:Georgia,serif; cursor:pointer; background:rgba(125,211,252,0.1); border:1px solid rgba(125,211,252,0.42); color:#7dd3fc;">
+              ${d.roman}
+            </button>
+          `).join("")}
+        </div>`
+      : "";      
 
     const card = document.createElement("article");
     card.className = "card wader-reveal";
@@ -5633,6 +5677,7 @@ function setCurrency(curr) {
         })() : (!item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">${SVG_CROWN_SM} Official Store &bull; Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
+        ${detailPlatesHTML}     
 
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
