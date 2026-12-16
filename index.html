@@ -3765,7 +3765,7 @@
     if (btn) btn.textContent = isOpen ? "Specs ▲" : "Specs ▾";
   }
 
-  function openProductLightbox(productId) {
+  function openProductLightbox(productId, detailPlateIdx = -1) {
     const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
     if (!item) return;
 
@@ -3774,20 +3774,38 @@
 
     const mainImg = sanitizeHttpUrl(item.image_url);
     const variants = normalizeColorVariants(item);
+    const details = normalizeDetailImages(item);
     const combined = [];
 
     if (mainImg && !variants.some(v => v.image_url === mainImg)) {
-      combined.push({ name: "Main View", image_url: mainImg, isVariant: false });
+      combined.push({ name: "Main View", image_url: mainImg, isVariant: false, isDetailPlate: false });
     }
-    variants.forEach(v => combined.push({ name: v.name, image_url: v.image_url, isVariant: true }));
-    if (!combined.length && mainImg) combined.push({ name: "Default", image_url: mainImg, isVariant: false });
+    variants.forEach(v => combined.push({ name: v.name, image_url: v.image_url, isVariant: true, isDetailPlate: false }));
+    if (!combined.length && mainImg) {
+      combined.push({ name: "Default", image_url: mainImg, isVariant: false, isDetailPlate: false });
+    }
+
+    const detailStartIndex = combined.length;
+    details.forEach(d => {
+      combined.push({
+        name: d.name,
+        roman: d.roman,
+        image_url: d.image_url,
+        isVariant: false,
+        isDetailPlate: true
+      });
+    });
 
     lbSlides = combined;
     if (!lbSlides.length) return;
 
-    const chosen = cardSelectedColors[item.id];
-    const matchedIdx = chosen ? lbSlides.findIndex(s => s.name === chosen.name) : -1;
-    lbIndex = matchedIdx >= 0 ? matchedIdx : 0;
+    if (detailPlateIdx >= 0 && (detailStartIndex + detailPlateIdx) < lbSlides.length) {
+      lbIndex = detailStartIndex + detailPlateIdx;
+    } else {
+      const chosen = cardSelectedColors[item.id];
+      const matchedIdx = chosen ? lbSlides.findIndex(s => !s.isDetailPlate && s.name === chosen.name) : -1;
+      lbIndex = matchedIdx >= 0 ? matchedIdx : 0;
+    }
 
     const initLbSize = document.getElementById(`size-${item.id}`)?.value || (Array.isArray(item.sizes) && item.sizes[0]) || "Standard";
     const initLbPrice = resolveVariantPriceAndStock(item, initLbSize, chosen ? chosen.name : "").priceUsd;
@@ -3883,30 +3901,82 @@
     }
 
     const hasMultiple = lbSlides.length > 1;
+    const isDetailView = Boolean(slide.isDetailPlate);
+    const totalDetails = lbSlides.filter(s => s.isDetailPlate).length;
+
     document.getElementById("lb-prev-btn").style.display = hasMultiple ? "flex" : "none";
     document.getElementById("lb-next-btn").style.display = hasMultiple ? "flex" : "none";
 
     const actionHint = isVid ? "Demo Video" : "Pinch or Double-Tap to Zoom";
-    document.getElementById("lb-variant-tag").textContent = hasMultiple
-      ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
-      : actionHint;
+    const variantTagEl = document.getElementById("lb-variant-tag");
+    if (variantTagEl) {
+      if (isDetailView) {
+        variantTagEl.style.borderColor = "rgba(125, 211, 252, 0.65)";
+        variantTagEl.style.color = "#7dd3fc";
+        variantTagEl.textContent = `Detail Plate ${slide.roman} of ${toRomanNumeral(totalDetails)} • View Only (Not Orderable)`;
+      } else {
+        variantTagEl.style.borderColor = "rgba(37, 224, 128, 0.5)";
+        variantTagEl.style.color = "#7ef9d0";
+        variantTagEl.textContent = hasMultiple
+          ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
+          : actionHint;
+      }
+    }
 
-    if (lbProduct && slide.isVariant) {
+    // Lock or unlock ordering buttons based on whether this slide is a View-Only Detail Plate
+    const bagBtn = document.getElementById("lb-bag-btn");
+    const orderBtn = document.getElementById("lb-order-btn");
+    if (bagBtn && orderBtn && lbProduct) {
+      if (isDetailView) {
+        bagBtn.style.display = "none";
+        orderBtn.disabled = false;
+        orderBtn.style.background = "rgba(125, 211, 252, 0.14)";
+        orderBtn.style.border = "1px solid rgba(125, 211, 252, 0.5)";
+        orderBtn.style.color = "#7dd3fc";
+        orderBtn.textContent = "← Back to Orderable Look";
+        orderBtn.onclick = () => {
+          const firstOrderableIdx = lbSlides.findIndex(s => !s.isDetailPlate);
+          if (firstOrderableIdx >= 0) {
+            lbIndex = firstOrderableIdx;
+            renderLightboxSlide();
+          }
+        };
+      } else {
+        const partnerLink = (lbProduct.affiliate_url || lbProduct.external_url || "").trim();
+        const isAffiliate = Boolean(partnerLink && /^https?:\/\//i.test(partnerLink));
+        const isOutOfStock = !isAffiliate && Number(lbProduct.stock_quantity ?? 7) <= 0;
+
+        orderBtn.style.background = "";
+        orderBtn.style.border = "";
+        orderBtn.style.color = "";
+        bagBtn.style.display = (isAffiliate || isOutOfStock) ? "none" : "inline-block";
+        orderBtn.disabled = isOutOfStock;
+        orderBtn.textContent = isAffiliate ? "Shop Partner Flag ↗" : (isOutOfStock ? "Sold Out" : "Order This Look");
+        orderBtn.onclick = () => {
+          closeProductLightbox();
+          document.querySelector(`.buy-now-btn[data-id="${lbProduct.id}"]`)?.click();
+        };
+      }
+    }
+
+    if (lbProduct && slide.isVariant && !isDetailView) {
       cardSelectedColors[lbProduct.id] = { name: slide.name, image_url: slide.image_url };
       const curSize = document.getElementById(`size-${lbProduct.id}`)?.value || (Array.isArray(lbProduct.sizes) && lbProduct.sizes[0]) || "Standard";
       const liveLbPrice = resolveVariantPriceAndStock(lbProduct, curSize, slide.name).priceUsd;
-      document.getElementById("lb-title").textContent = `${lbProduct.title} • ${formatPrice(liveLbPrice)}`;      
+      document.getElementById("lb-title").textContent = `${lbProduct.title} • ${formatPrice(liveLbPrice)}`;
       const cardImg = document.getElementById(`card-img-${lbProduct.id}`);
       if (cardImg && cardImg.tagName === "IMG") cardImg.src = slide.image_url;
     }
 
     const colorPillsWrap = document.getElementById("lb-color-pills");
     const variants = lbProduct ? normalizeColorVariants(lbProduct) : [];
+    const detailSlides = lbSlides.map((s, idx) => ({ ...s, idx })).filter(s => s.isDetailPlate);
+
     if (colorPillsWrap) {
-      colorPillsWrap.innerHTML = variants.length > 1
+      const variantPillsHtml = variants.length > 1
         ? variants.map(v => {
-            const isAct = slide.name === v.name;
-            const targetIdx = lbSlides.findIndex(s => s.name === v.name);
+            const isAct = !isDetailView && slide.name === v.name;
+            const targetIdx = lbSlides.findIndex(s => !s.isDetailPlate && s.name === v.name);
             return `<button type="button" onclick="if(${targetIdx}>=0){lbIndex=${targetIdx}; renderLightboxSlide();}"
               style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:0.74rem; font-weight:800; cursor:pointer;
               border:1px solid ${isAct ? "#25e080" : "rgba(255,255,255,0.2)"};
@@ -3917,19 +3987,42 @@
             </button>`;
           }).join("")
         : "";
+
+      const detailPillsHtml = detailSlides.map(d => {
+        const isAct = lbIndex === d.idx;
+        return `<button type="button" onclick="lbIndex=${d.idx}; renderLightboxSlide();"
+          style="display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:7px; font-size:0.74rem; font-weight:900; font-family:Georgia,serif; cursor:pointer;
+          border:1px solid ${isAct ? "#38bdf8" : "rgba(125,211,252,0.35)"};
+          background:${isAct ? "rgba(56,189,248,0.24)" : "rgba(7,19,13,0.85)"};
+          color:#7dd3fc;">
+          ${escapeHTML(d.roman)}
+        </button>`;
+      }).join("");
+
+      colorPillsWrap.innerHTML = variantPillsHtml + detailPillsHtml;
     }
 
     document.getElementById("lb-thumbs").innerHTML = hasMultiple
-      ? lbSlides.map((s, i) => isVideoUrl(s.image_url)
-          ? `<div class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
+      ? lbSlides.map((s, i) => {
+          if (isVideoUrl(s.image_url)) {
+            return `<div class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
               onclick="lbIndex=${i}; renderLightboxSlide();"
               style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#103b24 0%,#04110a 100%);color:#7ef9d0;font-size:0.62rem;font-weight:800;border:2px solid ${i === lbIndex ? "#25e080" : "rgba(37,224,128,0.35)"};">
               <span style="font-size:0.85rem;line-height:1;">▶</span><span>Video</span>
-            </div>`
-          : `<img src="${escapeHTML(s.image_url)}" alt="${escapeHTML(s.name)}"
-              class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
-              onclick="lbIndex=${i}; renderLightboxSlide();" />`
-        ).join("")
+            </div>`;
+          }
+          if (s.isDetailPlate) {
+            return `<div class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
+              onclick="lbIndex=${i}; renderLightboxSlide();"
+              style="position:relative;overflow:hidden;border:2px solid ${i === lbIndex ? "#38bdf8" : "rgba(125,211,252,0.4)"};">
+              <img src="${escapeHTML(s.image_url)}" alt="${escapeHTML(s.name)}" style="width:100%;height:100%;object-fit:cover;display:block;" />
+              <span style="position:absolute;bottom:2px;right:2px;background:rgba(4,17,10,0.9);border:1px solid #38bdf8;color:#7dd3fc;font-family:Georgia,serif;font-size:0.62rem;font-weight:900;padding:0 4px;border-radius:4px;">${escapeHTML(s.roman)}</span>
+            </div>`;
+          }
+          return `<img src="${escapeHTML(s.image_url)}" alt="${escapeHTML(s.name)}"
+            class="lightbox-thumb ${i === lbIndex ? "active" : ""}"
+            onclick="lbIndex=${i}; renderLightboxSlide();" />`;
+        }).join("")
       : "";
   }
 
