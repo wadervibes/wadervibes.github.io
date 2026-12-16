@@ -5079,7 +5079,8 @@ function setCurrency(curr) {
       if (!listEl) return;
 
       const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
-      const maxStock = Math.max(1, Number(item.stock_quantity ?? 7));
+      const activeSz = Object.keys(selectedSizeCounts)[0] || sizes[0] || "Standard";
+      const maxStock = Math.max(1, resolveVariantPriceAndStock(item, activeSz, activeColor).stock);
       const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
 
       if (badgeEl) {
@@ -5106,7 +5107,8 @@ function setCurrency(curr) {
 
     function adjustMultiSizeQty(sizeLabel, delta) {
       if (!activeProduct) return;
-      const maxStock = Math.max(1, Number(activeProduct.stock_quantity ?? 7));
+      const activeSz = Object.keys(selectedSizeCounts)[0] || sizes[0] || "Standard";
+      const maxStock = Math.max(1, resolveVariantPriceAndStock(item, activeSz, activeColor).stock);
       const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
       const current = Number(selectedSizeCounts[sizeLabel] || 0);
 
@@ -5346,6 +5348,13 @@ function setCurrency(curr) {
         const variants = normalizeColorVariants(activeProduct);
         initModalColorPicker(activeProduct, variants, { name: colorName, image_url: imgUrl });
       }
+      if (activeProduct) {
+        Object.keys(selectedSizeCounts).forEach(sz => {
+          const vMax = Math.max(1, resolveVariantPriceAndStock(activeProduct, sz, colorName).stock);
+          if (selectedSizeCounts[sz] > vMax) selectedSizeCounts[sz] = vMax;
+        });
+        renderMultiSizeList(activeProduct);
+      }      
       refreshCheckoutSummary();
     }
     function inferCategory(item) {
@@ -5530,13 +5539,25 @@ function setCurrency(curr) {
     const isOutOfStock = !isAffiliate && stockCount <= 0;
     const isLowStock = !isAffiliate && stockCount > 0 && stockCount <= 2;
     const displayImg = (initialVariant && initialVariant.image_url) || item.image_url;
+    const isKnownColorName = (n) => {
+      const low = String(n || "").trim().toLowerCase();
+      return Boolean(COLOR_HEX_MAP[low] || Object.keys(COLOR_HEX_MAP).some(k => low.includes(k)));
+    };
     const swatchesHTML = variants.length
-      ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:4px 0 8px;">
+      ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0 8px;">
           ${variants.map((v, idx) => {
-            const isSelected = initialVariant && initialVariant.name === v.name;
-            return `<button type="button" class="swatch-dot" title="${v.name}"
+            const isSelected = isSelectedOrFirst = (initialVariant && initialVariant.name === v.name) || (!initialVariant && idx === 0);
+            const isColor = isKnownColorName(v.name);
+            if (isColor) {
+              return `<button type="button" class="swatch-dot" title="${escapeHTML(v.name)}"
+                onclick="switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
+                style="width:18px; height:18px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.45); background:${getColorSwatchHex(v.name)}; cursor:pointer; padding:0; transition:transform 0.15s ease; ${isSelected ? "outline:2px solid #25e080; outline-offset:2px;" : ""}">
+              </button>`;
+            }
+            return `<button type="button" class="swatch-dot version-pill" title="${escapeHTML(v.name)}"
               onclick="switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
-              style="width:18px; height:18px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.45); background:${getColorSwatchHex(v.name)}; cursor:pointer; padding:0; transition:transform 0.15s ease; ${isSelected || (!initialVariant && idx === 0) ? "outline:2px solid #25e080; outline-offset:2px;" : ""}">
+              style="padding:3px 9px; border-radius:999px; font-size:0.71rem; font-weight:800; cursor:pointer; background:${isSelected ? "rgba(24,178,103,0.22)" : "rgba(7,19,13,0.85)"}; border:1px solid ${isSelected ? "#25e080" : "rgba(255,255,255,0.2)"}; color:${isSelected ? "#7ef9d0" : "#e8f5ee"};">
+              ${escapeHTML(v.name)}
             </button>`;
           }).join("")}
         </div>`
