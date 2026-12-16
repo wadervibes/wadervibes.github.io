@@ -5109,8 +5109,7 @@ function setCurrency(curr) {
 
     function adjustMultiSizeQty(sizeLabel, delta) {
       if (!activeProduct) return;
-      const activeSz = Object.keys(selectedSizeCounts)[0] || sizes[0] || "Standard";
-      const maxStock = Math.max(1, resolveVariantPriceAndStock(item, activeSz, activeColor).stock);
+      const maxStock = Math.max(1, resolveVariantPriceAndStock(activeProduct, sizeLabel, activeColor).stock);
       const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
       const current = Number(selectedSizeCounts[sizeLabel] || 0);
 
@@ -5282,15 +5281,26 @@ function setCurrency(curr) {
       }
       if (dotEl && dotEl.parentElement) {
         dotEl.parentElement.querySelectorAll(".swatch-dot").forEach(d => {
-          d.style.outline = "none";
-          d.style.transform = "scale(1)";
+          if (d.classList.contains("version-pill")) {
+            d.style.background = "rgba(7,19,13,0.85)";
+            d.style.borderColor = "rgba(255,255,255,0.2)";
+            d.style.color = "#e8f5ee";
+          } else {
+            d.style.outline = "none";
+            d.style.transform = "scale(1)";
+          }
         });
-        dotEl.style.outline = "2px solid #25e080";
-        dotEl.style.outlineOffset = "2px";
-        dotEl.style.transform = "scale(1.15)";
-        refreshCardVariantDisplay(productId);        
+        if (dotEl.classList.contains("version-pill")) {
+          dotEl.style.background = "rgba(24,178,103,0.22)";
+          dotEl.style.borderColor = "#25e080";
+          dotEl.style.color = "#7ef9d0";
+        } else {
+          dotEl.style.outline = "2px solid #25e080";
+          dotEl.style.outlineOffset = "2px";
+          dotEl.style.transform = "scale(1.15)";
+        }
+        refreshCardVariantDisplay(productId);
       }
-    }
 
     function initModalColorPicker(item, variants, chosen) {
       const wrap = document.getElementById("color-picker-wrap");
