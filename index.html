@@ -3264,6 +3264,47 @@
       }
     }
 
+    function resolveVariantPriceAndStock(item, size = "", color = "") {
+      const basePrice = Number(item?.price_usd ?? item?.price ?? 0);
+      const baseStock = Number(item?.stock_quantity ?? 7);
+      const matrix = (item && typeof item.variant_matrix === "object" && item.variant_matrix) ? item.variant_matrix : {};
+      const s = String(size || "Standard").trim() || "Standard";
+      const c = String(color || "").trim();
+      const entry = matrix[`${c}||${s}`] || matrix[`||${s}`] || (c ? matrix[`${c}||`] : null);
+      if (!entry || typeof entry !== "object") {
+        return { priceUsd: basePrice, stock: baseStock, hasVariantStock: false };
+      }
+      const vPrice = Number(entry.price_usd || 0);
+      const hasVStock = entry.stock !== undefined && entry.stock !== null && String(entry.stock).trim() !== "";
+      return {
+        priceUsd: vPrice > 0 ? vPrice : basePrice,
+        stock: hasVStock ? Math.max(0, Number(entry.stock)) : baseStock,
+        hasVariantStock: hasVStock
+      };
+    }
+
+    function parseBulkRuleLabel(item) {
+      const raw = String(item?.bulk_discount_rule || "").trim();
+      if (!raw || !raw.includes(":")) return "";
+      const [qStr, pStr] = raw.split(":");
+      const minQ = parseInt(qStr, 10);
+      const pct = parseFloat(pStr);
+      if (minQ >= 2 && pct > 0) return `Buy ${minQ}+ Save ${pct}%`;
+      return "";
+    }
+
+    function calcBulkDiscountUsd(item, unitPriceUsd, qty) {
+      const raw = String(item?.bulk_discount_rule || "").trim();
+      if (!raw || !raw.includes(":") || Number(qty) < 2) return 0;
+      const [qStr, pStr] = raw.split(":");
+      const minQ = Math.max(2, parseInt(qStr, 10) || 2);
+      const pct = Math.min(80, Math.max(0, parseFloat(pStr) || 0));
+      if (Number(qty) >= minQ && pct > 0) {
+        return +(Number(unitPriceUsd) * Number(qty) * (pct / 100)).toFixed(2);
+      }
+      return 0;
+    }
+
     function addItemToBag(item) {
       const sizeEl = document.getElementById(`size-${item.id}`);
       const size = sizeEl ? sizeEl.value : "Standard";
@@ -3271,8 +3312,13 @@
       const chosen = cardSelectedColors[item.id] || variants[0] || null;
       const color = chosen ? chosen.name : "";
       const imgUrl = (chosen && chosen.image_url) || item.image_url || "";
-      const maxStock = Math.max(1, Number(item.stock_quantity ?? 7));
-
+      const vInfo = resolveVariantPriceAndStock(item, size, color);
+      const maxStock = Math.max(0, vInfo.stock);
+      if (maxStock <= 0) {
+        showWaderToast(`${item.title} (${color ? color + " • " : ""}${size}) is sold out!`, true);
+        return;
+      }
+      
       const existing = WADER_BAG.find(x => x.id === item.id && x.size === size && x.color === color);
       const currentInBagForProduct = WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
 
@@ -3282,12 +3328,15 @@
       }
 
       if (existing) {
+        existing.price_usd = vInfo.priceUsd;
+        existing.bulk_discount_rule = item.bulk_discount_rule || "";
         existing.qty += 1;
       } else {
         WADER_BAG.push({
           id: item.id,
           title: item.title,
-          price_usd: Number(item.price_usd || item.price || 0),
+          price_usd: vInfo.priceUsd,
+          bulk_discount_rule: item.bulk_discount_rule || "",
           size,
           color,
           image_url: imgUrl,
@@ -4152,11 +4201,36 @@
     openNativePicker("card-size-modal");
   }
     
+  function refreshCardVariantDisplay(productId) {
+    const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
+    if (!item) return;
+    const sizeVal = document.getElementById(`size-${productId}`)?.value || (Array.isArray(item.sizes) && item.sizes[0]) || "Standard";
+    const variants = normalizeColorVariants(item);
+    const chosen = cardSelectedColors[productId] || variants[0] || null;
+    const colorVal = chosen ? chosen.name : "";
+    const vInfo = resolveVariantPriceAndStock(item, sizeVal, colorVal);
+
+    const priceEl = document.getElementById(`card-price-${productId}`);
+    if (priceEl) priceEl.textContent = formatPrice(vInfo.priceUsd);
+
+    const stockEl = document.getElementById(`card-stock-${productId}`);
+    if (stockEl) {
+      if (vInfo.stock <= 0) {
+        stockEl.innerHTML = `<span class="shipping-note" style="color:#fca5a5; font-weight:700;">Sold Out (Variant)</span>`;
+      } else if (vInfo.stock <= 2) {
+        stockEl.innerHTML = `<span class="low-stock-pill"><span class="low-stock-dot"></span>Only ${vInfo.stock} left!</span>`;
+      } else {
+        stockEl.innerHTML = `<span class="shipping-note">${vInfo.stock} left • Nationwide KE</span>`;
+      }
+    }
+  }
+
   function chooseCardSize(productId, sizeVal) {
     const input = document.getElementById(`size-${productId}`);
     const label = document.getElementById(`size-label-${productId}`);
     if (input) input.value = sizeVal;
     if (label) label.textContent = `Size: ${sizeVal}`;
+    refreshCardVariantDisplay(productId);
     closeNativePicker("card-size-modal");
   }
 
@@ -5198,6 +5272,7 @@ function setCurrency(curr) {
         dotEl.style.outline = "2px solid #25e080";
         dotEl.style.outlineOffset = "2px";
         dotEl.style.transform = "scale(1.15)";
+        refreshCardVariantDisplay(productId);        
       }
     }
 
