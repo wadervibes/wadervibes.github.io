@@ -6783,9 +6783,10 @@ function updatePaymentEligibility() {
         ? WADER_BAG.some(x => isRandomPickItem(x))
         : isRandomPickItem(activeProduct);
       const randAckEl = document.getElementById("cust-random-ack");
-      if (hasRandomItem && randAckEl && !randAckEl.checked) {
+      const randomAckChecked = Boolean(randAckEl && randAckEl.checked);
+      if (hasRandomItem && !randomAckChecked) {
         showWaderToast("Please tick the Random Design Selection agreement box to continue.", true);
-        randAckEl.focus();
+        if (randAckEl) randAckEl.focus();
         return;
       }
 
@@ -6859,7 +6860,8 @@ function updatePaymentEligibility() {
               county: county,
               promo_code: appliedPromo ? appliedPromo.code : "",
               order_pin: orderPin,
-              rate_lock_token: RATE_LOCK_TOKEN
+              rate_lock_token: RATE_LOCK_TOKEN,
+              random_ack: randomAckChecked              
             })
           });
 
@@ -6925,7 +6927,8 @@ function updatePaymentEligibility() {
           county: county,
           promo_code: appliedPromo ? appliedPromo.code : "",
           order_pin: orderPin,
-          rate_lock_token: RATE_LOCK_TOKEN
+          rate_lock_token: RATE_LOCK_TOKEN,
+          random_ack: randomAckChecked 
         },
         callback: async function(response) {
           releaseFrozenViewPrice();
