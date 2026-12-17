@@ -3461,7 +3461,6 @@
       const existing = WADER_BAG.find(x => x.id === item.id && x.size === size && x.color === color);
       const currentInBagForProduct = vInfo.hasVariantStock
         ? (existing ? existing.qty : 0)
-          is_random: isRandomPickItem(item),        
         : WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
 
       if (currentInBagForProduct >= maxStock) {
@@ -3483,6 +3482,7 @@
           color,
           image_url: imgUrl,
           tag: item.tag || "",
+          is_random: isRandomPickItem(item),
           seller_id: item.seller_id || null,
           seller_shop_name: item.seller_shop_name || "",
           seller_location: item.seller_location || "",
@@ -4060,13 +4060,11 @@
         variantTagEl.style.borderColor = "rgba(37, 224, 128, 0.5)";
         variantTagEl.style.color = "#7ef9d0";
         const randomNote = isRandomPickItem(lbProduct) ? " • Sample Design (Random Pick)" : "";
+        variantTagEl.style.borderColor = "rgba(37, 224, 128, 0.5)";
+        variantTagEl.style.color = "#7ef9d0";
         variantTagEl.textContent = hasMultiple
           ? `${slide.name} (${lbIndex + 1}/${lbSlides.length})${randomNote} • ${actionHint}`
           : `${actionHint}${randomNote}`;
-          ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
-          : actionHint;
-      }
-    }
 
     // Lock or unlock ordering buttons based on whether this slide is a View-Only Detail Plate
     const bagBtn = document.getElementById("lb-bag-btn");
