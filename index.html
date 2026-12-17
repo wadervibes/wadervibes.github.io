@@ -2876,7 +2876,17 @@
         <div class="pod-alert" id="pay-hint">
           Pay securely via M-Pesa, Airtel Money, Bank Transfer, Card, or Google/Apple Pay.
         </div>
-
+        <!-- Mandatory Random Design Selection Acknowledgment -->
+        <div class="random-checkout-box" id="random-checkout-box">
+          <div style="margin-bottom:7px;">
+            🎲 <strong>Random Design Selection:</strong> Your order includes an assorted/random item. Exact design or color is picked randomly from verified stock—<strong>quantity &amp; Wadervibes quality are 100% guaranteed</strong>.
+          </div>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-weight:800; color:#ffffff; cursor:pointer;">
+            <input type="checkbox" id="cust-random-ack" style="width:auto; margin-top:2px; accent-color:#f59e0b;" />
+            <span>I understand &amp; agree that a random design will be selected for this item.</span>
+          </label>
+        </div>
+        
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="close-modal">Cancel</button>
           <button type="submit" class="btn" id="submit-order-btn">Pay Now (M-Pesa, Airtel, Bank &amp; Card)</button>
@@ -3451,6 +3461,7 @@
       const existing = WADER_BAG.find(x => x.id === item.id && x.size === size && x.color === color);
       const currentInBagForProduct = vInfo.hasVariantStock
         ? (existing ? existing.qty : 0)
+          is_random: isRandomPickItem(item),        
         : WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
 
       if (currentInBagForProduct >= maxStock) {
@@ -4046,7 +4057,10 @@
       } else {
         variantTagEl.style.borderColor = "rgba(37, 224, 128, 0.5)";
         variantTagEl.style.color = "#7ef9d0";
+        const randomNote = isRandomPickItem(lbProduct) ? " • Sample Design (Random Pick)" : "";
         variantTagEl.textContent = hasMultiple
+          ? `${slide.name} (${lbIndex + 1}/${lbSlides.length})${randomNote} • ${actionHint}`
+          : `${actionHint}${randomNote}`;
           ? `${slide.name} (${lbIndex + 1}/${lbSlides.length}) • ${actionHint}`
           : actionHint;
       }
