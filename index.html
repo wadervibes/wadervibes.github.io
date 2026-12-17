@@ -2780,7 +2780,7 @@
   </section>
 
   <footer>
-    &copy; 2026 WADER &bull; <strong>#wadervibes</strong> &bull; Official Store of <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer">@king_wader</a> &bull;
+    &copy; 2026 WADER &bull; <strong>#wadervibes</strong> &bull; Official Store of <a href="https://tiktok.com/@king_wader" target="_blank" rel="noopener noreferrer">@king_wader</a> &bull;
     <a href="https://wadervibes-core.onrender.com/seller" target="_blank" rel="noopener noreferrer" style="font-weight:700;text-decoration:underline;">Open a Seller Spot</a> &bull;
     <button type="button" id="open-track-modal" style="background:none;border:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Track Order</button> &bull;
     <button type="button" id="open-cancel-modal" style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;padding:0;">Cancel Order</button>
@@ -4065,6 +4065,8 @@
         variantTagEl.textContent = hasMultiple
           ? `${slide.name} (${lbIndex + 1}/${lbSlides.length})${randomNote} • ${actionHint}`
           : `${actionHint}${randomNote}`;
+      }
+    }
 
     // Lock or unlock ordering buttons based on whether this slide is a View-Only Detail Plate
     const bagBtn = document.getElementById("lb-bag-btn");
