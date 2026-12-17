@@ -6771,6 +6771,15 @@ function updatePaymentEligibility() {
         openCountyVerificationModal();
         return;
       }
+      const hasRandomItem = isCartCheckoutMode
+        ? WADER_BAG.some(x => isRandomPickItem(x))
+        : isRandomPickItem(activeProduct);
+      const randAckEl = document.getElementById("cust-random-ack");
+      if (hasRandomItem && randAckEl && !randAckEl.checked) {
+        showWaderToast("Please tick the Random Design Selection agreement box to continue.", true);
+        randAckEl.focus();
+        return;
+      }
 
       const customerName = document.getElementById("cust-name").value.trim();
       const customerPhone = document.getElementById("cust-phone").value.trim();
