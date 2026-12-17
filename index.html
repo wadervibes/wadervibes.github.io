@@ -300,6 +300,30 @@
   font-weight: 800;
   margin-bottom: 6px;
 }
+    .random-pick-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.52);
+      color: #fde68a;
+      font-size: 0.7rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .random-checkout-box {
+      display: none;
+      font-size: 0.79rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: rgba(245, 158, 11, 0.13);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      line-height: 1.45;
+    }
 @keyframes vaultPulse {
   0%, 100% { box-shadow: 0 0 12px rgba(225, 29, 72, 0.38); }
   50% { box-shadow: 0 0 22px rgba(251, 113, 133, 0.72); }
@@ -5455,6 +5479,13 @@ function setCurrency(curr) {
       return out;
     }
 
+    function isRandomPickItem(item) {
+      if (!item) return false;
+      return Boolean(item.is_random) ||
+        String(item.category || "").toLowerCase().includes("random") ||
+        String(item.tag || "").toLowerCase().includes("random");
+    }
+    
     function normalizeDetailImages(item) {
       if (!item || !item.detail_images) return [];
       let raw = item.detail_images;
@@ -5886,6 +5917,7 @@ function setCurrency(curr) {
           Price Locked
         </span>
         ${item.isAdultItem ? `<span class="discreet-badge">${SVG_LOCK_SM} 18+ • Discreet Unbranded Packaging</span>` : ""}
+        ${isRandomPickItem(item) ? `<span class="random-pick-badge">🎲 Random Design Pick • Quality &amp; Qty Guaranteed</span>` : ""}        
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Sold by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
         ${Number(item.regional_only || 0) === 1 ? (() => {
           const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
