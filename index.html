@@ -1651,6 +1651,105 @@
       overflow-y: auto;
       margin-bottom: 14px;
     }
+    /* Translucent Floating Popover for Roman Numerals VII+ */
+    .detail-plates-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 2px 0 8px;
+    }
+    .detail-range-trigger {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      font-family: Georgia, serif;
+      cursor: pointer;
+      background: rgba(125, 211, 252, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px dashed rgba(125, 211, 252, 0.55);
+      color: #bae6fd;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .detail-range-trigger:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+    .detail-translucent-popover {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      z-index: 30;
+      min-width: 190px;
+      max-width: 260px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: rgba(7, 24, 16, 0.76);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.82),
+        0 0 20px rgba(56, 189, 248, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: none;
+      animation: dropCardIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .detail-translucent-popover.open {
+      display: block;
+    }
+    html[data-theme="dark"] .detail-translucent-popover {
+      background: rgba(10, 14, 20, 0.82);
+    }
+
+    /* Roman Numeral Visual Gallery inside Details & Specs Modal */
+    .desc-detail-gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .desc-detail-thumb {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 1.5px solid rgba(125, 211, 252, 0.48);
+      background: #04110a;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .desc-detail-thumb:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+    }
+    .desc-detail-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .desc-detail-thumb span {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      background: rgba(4, 17, 10, 0.9);
+      border: 1px solid #38bdf8;
+      color: #7dd3fc;
+      font-family: Georgia, serif;
+      font-size: 0.64rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }    
     .price-row {
       display: flex;
       justify-content: space-between;
@@ -3018,6 +3117,12 @@
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px; flex-shrink:0;" onclick="closeProductDescriptionModal()">✕</button>
       </div>
       <div id="desc-modal-meta" style="font-size:0.78rem; color:#7ef9d0; font-weight:700; margin-bottom:10px;"></div>
+      <div id="desc-modal-gallery-wrap" style="display:none;">
+        <div style="font-size:0.7rem; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:5px;">
+          Detail Reference Plates (View Only • Tap to Inspect)
+        </div>
+        <div class="desc-detail-gallery" id="desc-modal-gallery"></div>
+      </div>
       <div class="desc-modal-body" id="desc-modal-text"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" onclick="closeProductDescriptionModal()">Close</button>
@@ -5700,18 +5805,43 @@ function setCurrency(curr) {
         </div>`
       : "";
     const detailPlates = normalizeDetailImages(item);
+    const visiblePlates = detailPlates.slice(0, 6);
+    const hiddenPlates = detailPlates.slice(6);
+    const rangeLabel = hiddenPlates.length === 1
+      ? `${hiddenPlates[0].roman} ▾`
+      : hiddenPlates.length > 1
+        ? `${hiddenPlates[0].roman}–${hiddenPlates[hiddenPlates.length - 1].roman} ▾`
+        : "";
+
+    const renderPlateBtn = (d, dIdx) => `
+      <button type="button" title="View Detail Photo ${d.roman} (View Only)"
+        onclick="event.stopPropagation(); closeAllDetailPopovers(); openProductLightbox(${Number(item.id)}, ${dIdx})"
+        style="padding:2px 8px; border-radius:6px; font-size:0.7rem; font-weight:900; font-family:Georgia,serif; cursor:pointer; background:rgba(125,211,252,0.1); border:1px solid rgba(125,211,252,0.42); color:#7dd3fc;">
+        ${d.roman}
+      </button>
+    `;
+
     const detailPlatesHTML = detailPlates.length
-      ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin:2px 0 8px;">
+      ? `<div class="detail-plates-row" onclick="event.stopPropagation()">
           <span style="font-size:0.68rem; font-weight:800; color:#9eb5a7; text-transform:uppercase; letter-spacing:0.04em;">Details:</span>
-          ${detailPlates.map((d, dIdx) => `
-            <button type="button" title="View Detail Photo ${d.roman} (View Only)"
-              onclick="event.stopPropagation(); openProductLightbox(${Number(item.id)}, ${dIdx})"
-              style="padding:2px 8px; border-radius:6px; font-size:0.7rem; font-weight:900; font-family:Georgia,serif; cursor:pointer; background:rgba(125,211,252,0.1); border:1px solid rgba(125,211,252,0.42); color:#7dd3fc;">
-              ${d.roman}
+          ${visiblePlates.map((d, idx) => renderPlateBtn(d, idx)).join("")}
+          ${hiddenPlates.length ? `
+            <button type="button" class="detail-range-trigger" title="Show More Detail Plates (${rangeLabel.replace(' ▾', '')})"
+              onclick="toggleDetailPopover(${Number(item.id)}, event)">
+              ${rangeLabel}
             </button>
-          `).join("")}
+            <div class="detail-translucent-popover" id="detail-popover-${Number(item.id)}">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; padding-bottom:5px; border-bottom:1px solid rgba(125,211,252,0.2);">
+                <span style="font-size:0.66rem; font-weight:800; color:#bae6fd; text-transform:uppercase; letter-spacing:0.05em;">More Plates (${rangeLabel.replace(' ▾', '')})</span>
+                <button type="button" onclick="closeAllDetailPopovers()" style="background:none; border:none; color:#9eb5a7; font-size:0.75rem; font-weight:800; cursor:pointer; padding:0 2px;">✕</button>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                ${hiddenPlates.map((d, hIdx) => renderPlateBtn(d, 6 + hIdx)).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>`
-      : "";      
+      : "";
 
     const card = document.createElement("article");
     card.className = "card wader-reveal";
@@ -5873,10 +6003,30 @@ function setCurrency(curr) {
   });
 }
 
+function closeAllDetailPopovers() {
+  document.querySelectorAll(".detail-translucent-popover.open").forEach(el => el.classList.remove("open"));
+}
+
+function toggleDetailPopover(productId, ev) {
+  if (ev) ev.stopPropagation();
+  const target = document.getElementById(`detail-popover-${Number(productId)}`);
+  if (!target) return;
+  const wasOpen = target.classList.contains("open");
+  closeAllDetailPopovers();
+  if (!wasOpen) target.classList.add("open");
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".detail-plates-row")) {
+    closeAllDetailPopovers();
+  }
+});
+
 function openProductDescriptionModal(productId) {
   const item = ALL_PRODUCTS.find(p => Number(p.id) === Number(productId));
   if (!item) return;
 
+  closeAllDetailPopovers();
   freezeProductViewPrice(item.id);
   const priceStr = formatPrice(item.price_usd || item.price || 0);
   const sizesList = Array.isArray(item.sizes) && item.sizes.length ? item.sizes.join(", ") : "Standard";
@@ -5885,6 +6035,26 @@ function openProductDescriptionModal(productId) {
   document.getElementById("desc-modal-badge").textContent = item.tag || "#WADERVIBES";
   document.getElementById("desc-modal-title").textContent = item.title || "Drop Details";
   document.getElementById("desc-modal-meta").textContent = `${priceStr} • Sizes: ${sizesList} • ${shopLabel}`;
+
+  const galleryWrap = document.getElementById("desc-modal-gallery-wrap");
+  const galleryEl = document.getElementById("desc-modal-gallery");
+  const plates = normalizeDetailImages(item);
+  if (galleryWrap && galleryEl) {
+    if (plates.length > 0) {
+      galleryWrap.style.display = "block";
+      galleryEl.innerHTML = plates.map((d, dIdx) => `
+        <div class="desc-detail-thumb" title="Inspect Detail Plate ${d.roman} (View Only)"
+          onclick="document.getElementById('desc-detail-modal').classList.remove('active'); openProductLightbox(${Number(item.id)}, ${dIdx});">
+          <img src="${escapeHTML(d.image_url)}" alt="Detail ${d.roman}" loading="lazy" />
+          <span>${d.roman}</span>
+        </div>
+      `).join("");
+    } else {
+      galleryWrap.style.display = "none";
+      galleryEl.innerHTML = "";
+    }
+  }
+
   const specsBlock = String(item.specs || "").trim();
   const fullNotes = specsBlock
     ? `HIGHLIGHTS & SPECS:\n${specsBlock}\n\nDETAILS:\n${(item.description || "Official @king_wader drop.").trim()}`
