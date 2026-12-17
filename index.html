@@ -3503,11 +3503,19 @@
       if (!WADER_BAG[idx]) return;
       const entry = WADER_BAG[idx];
       const liveProd = ALL_PRODUCTS.find(p => Number(p.id) === Number(entry.id));
-      const maxStock = Math.max(1, Number(liveProd?.stock_quantity ?? 7));
-      const totalForProd = WADER_BAG.filter(x => x.id === entry.id).reduce((s, x) => s + x.qty, 0);
+      const vInfo = liveProd
+        ? resolveVariantPriceAndStock(liveProd, entry.size, entry.color)
+        : { stock: Number(entry.qty || 1), hasVariantStock: false };
+      const maxStock = Math.max(1, vInfo.stock);
+      const currentQtyInBag = vInfo.hasVariantStock
+        ? Number(entry.qty || 0)
+        : WADER_BAG.filter(x => Number(x.id) === Number(entry.id)).reduce((s, x) => s + Number(x.qty || 0), 0);
 
-      if (delta > 0 && totalForProd >= maxStock) {
-        showWaderToast(`Max stock (${maxStock}) reached for ${entry.title}.`, true);
+      if (delta > 0 && currentQtyInBag >= maxStock) {
+        const variantLabel = vInfo.hasVariantStock
+          ? ` (${[entry.color, entry.size].filter(Boolean).join(" • ")})`
+          : "";
+        showWaderToast(`Max stock (${maxStock}) reached for ${entry.title}${variantLabel}.`, true);
         return;
       }
       entry.qty += delta;
