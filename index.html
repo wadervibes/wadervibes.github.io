@@ -1675,14 +1675,33 @@
       overflow-y: auto;
       margin-bottom: 14px;
     }
-    /* Translucent Floating Popover for Roman Numerals VII+ */
+    /* Translucent Floating Popover for Roman & Hebrew Numerals (7+) */
+    .variant-swatches-row,
     .detail-plates-row {
       position: relative;
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 5px;
-      margin: 2px 0 8px;
+      margin: 3px 0 8px;
+    }
+    .hebrew-range-trigger {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: rgba(24, 178, 103, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px dashed rgba(37, 224, 128, 0.55);
+      color: #7ef9d0;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .hebrew-range-trigger:hover {
+      background: rgba(24, 178, 103, 0.25);
+      border-color: #25e080;
+      transform: translateY(-1px);
     }
     .detail-range-trigger {
       padding: 2px 8px;
@@ -5587,6 +5606,21 @@ function setCurrency(curr) {
       }
     }
 
+    let _modalHebrewExpanded = false;
+
+    function isHebrewGlyphLabel(name) {
+      return /^[\u05D0-\u05EA׳״]+$/.test(String(name || "").trim());
+    }
+
+    function toggleModalHebrewExpand() {
+      _modalHebrewExpanded = !_modalHebrewExpanded;
+      if (activeProduct) {
+        const variants = normalizeColorVariants(activeProduct);
+        const current = variants.find(v => v.name === activeColor) || variants[0];
+        initModalColorPicker(activeProduct, variants, current);
+      }
+    }
+
     function initModalColorPicker(item, variants, chosen) {
       const wrap = document.getElementById("color-picker-wrap");
       const pillsEl = document.getElementById("modal-color-pills");
@@ -5622,17 +5656,37 @@ function setCurrency(curr) {
       }
       if (labelEl) labelEl.textContent = current.name;
 
-      pillsEl.innerHTML = variants.map(v => `
+      const isHebrewSeries = variants.length > 6 && variants.every(v => isHebrewGlyphLabel(v.name));
+      const activeIdx = variants.findIndex(v => v.name === activeColor);
+      if (activeIdx >= 6) _modalHebrewExpanded = true;
+
+      const visibleList = (isHebrewSeries && !_modalHebrewExpanded) ? variants.slice(0, 6) : variants;
+      const hiddenList = isHebrewSeries ? variants.slice(6) : [];
+      const rangeStr = hiddenList.length === 1
+        ? hiddenList[0].name
+        : hiddenList.length > 1
+          ? `${hiddenList[0].name}–${hiddenList[hiddenList.length - 1].name}`
+          : "";
+
+      const renderModalPill = (v) => `
         <button type="button" data-cname="${escapeHTML(v.name)}" data-cimg="${escapeHTML(v.image_url)}"
           onclick="selectDropColor(this.dataset.cname, this.dataset.cimg)"
           style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; cursor:pointer;
           border:1px solid ${v.name === activeColor ? "#25e080" : "var(--border)"};
           background:${v.name === activeColor ? "rgba(24,178,103,0.2)" : "rgba(255,255,255,0.04)"};
           color:${v.name === activeColor ? "#7ef9d0" : "var(--text-main)"};">
-          <span style="width:11px; height:11px; border-radius:999px; background:${getColorSwatchHex(v.name)}; border:1px solid rgba(255,255,255,0.4);"></span>
+          ${isHebrewGlyphLabel(v.name) ? "" : `<span style="width:11px; height:11px; border-radius:999px; background:${getColorSwatchHex(v.name)}; border:1px solid rgba(255,255,255,0.4);"></span>`}
           ${escapeHTML(v.name)}
         </button>
-      `).join("");
+      `;
+
+      pillsEl.innerHTML = visibleList.map(renderModalPill).join("") + (
+        hiddenList.length > 0
+          ? `<button type="button" class="hebrew-range-trigger" onclick="toggleModalHebrewExpand()">
+              ${_modalHebrewExpanded ? `Hide (${rangeStr}) ▲` : `${rangeStr} ▾`}
+            </button>`
+          : ""
+      );
     }
 
     function selectDropColor(colorName, imgUrl) {
