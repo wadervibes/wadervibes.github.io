@@ -6123,6 +6123,7 @@ function setCurrency(curr) {
       const variants = normalizeColorVariants(item);
       const chosen = cardSelectedColors[item.id] || variants[0] || null;
       appliedPromo = null;
+      _modalHebrewExpanded = false;
       const pickupCb = document.getElementById("cust-pickup-toggle");
       if (pickupCb) pickupCb.checked = false;
       const randAck = document.getElementById("cust-random-ack");
