@@ -6128,6 +6128,21 @@ function toggleDetailPopover(productId, ev) {
   if (!wasOpen) target.classList.add("open");
 }
 
+function toggleHebrewPopover(productId, ev) {
+  if (ev) ev.stopPropagation();
+  const target = document.getElementById(`hebrew-popover-${Number(productId)}`);
+  if (!target) return;
+  const wasOpen = target.classList.contains("open");
+  closeAllDetailPopovers();
+  if (!wasOpen) target.classList.add("open");
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".detail-plates-row") && !e.target.closest(".variant-swatches-row")) {
+    closeAllDetailPopovers();
+  }
+});
+
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".detail-plates-row")) {
     closeAllDetailPopovers();
