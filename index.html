@@ -5894,23 +5894,49 @@ function setCurrency(curr) {
       const low = String(n || "").trim().toLowerCase();
       return Boolean(COLOR_HEX_MAP[low] || Object.keys(COLOR_HEX_MAP).some(k => low.includes(k)));
     };
+    const renderSwatchBtn = (v, idx) => {
+      const isSelected = (initialVariant && initialVariant.name === v.name) || (!initialVariant && idx === 0);
+      const isColor = isKnownColorName(v.name);
+      if (isColor) {
+        return `<button type="button" class="swatch-dot" title="${escapeHTML(v.name)}"
+          onclick="event.stopPropagation(); closeAllDetailPopovers(); switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
+          style="width:18px; height:18px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.45); background:${getColorSwatchHex(v.name)}; cursor:pointer; padding:0; transition:transform 0.15s ease; ${isSelected ? "outline:2px solid #25e080; outline-offset:2px;" : ""}">
+        </button>`;
+      }
+      return `<button type="button" class="swatch-dot version-pill" title="${escapeHTML(v.name)}"
+        onclick="event.stopPropagation(); closeAllDetailPopovers(); switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
+        style="padding:3px 9px; border-radius:999px; font-size:0.71rem; font-weight:800; cursor:pointer; background:${isSelected ? "rgba(24,178,103,0.22)" : "rgba(7,19,13,0.85)"}; border:1px solid ${isSelected ? "#25e080" : "rgba(255,255,255,0.2)"}; color:${isSelected ? "#7ef9d0" : "#e8f5ee"};">
+        ${escapeHTML(v.name)}
+      </button>`;
+    };
+
+    const isHebrewVariantList = variants.length > 6 && variants.every(v => isHebrewGlyphLabel(v.name));
+    const visibleSwatches = isHebrewVariantList ? variants.slice(0, 6) : variants;
+    const hiddenSwatches = isHebrewVariantList ? variants.slice(6) : [];
+    const hebrewRangeLabel = hiddenSwatches.length === 1
+      ? `${hiddenSwatches[0].name} ▾`
+      : hiddenSwatches.length > 1
+        ? `${hiddenSwatches[0].name}–${hiddenSwatches[hiddenSwatches.length - 1].name} ▾`
+        : "";
+
     const swatchesHTML = variants.length
-      ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0 8px;">
-          ${variants.map((v, idx) => {
-            const isSelected = isSelectedOrFirst = (initialVariant && initialVariant.name === v.name) || (!initialVariant && idx === 0);
-            const isColor = isKnownColorName(v.name);
-            if (isColor) {
-              return `<button type="button" class="swatch-dot" title="${escapeHTML(v.name)}"
-                onclick="switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
-                style="width:18px; height:18px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.45); background:${getColorSwatchHex(v.name)}; cursor:pointer; padding:0; transition:transform 0.15s ease; ${isSelected ? "outline:2px solid #25e080; outline-offset:2px;" : ""}">
-              </button>`;
-            }
-            return `<button type="button" class="swatch-dot version-pill" title="${escapeHTML(v.name)}"
-              onclick="switchCardColor(${item.id}, '${v.name.replace(/'/g, "\\'")}', '${v.image_url.replace(/'/g, "\\'")}', this)"
-              style="padding:3px 9px; border-radius:999px; font-size:0.71rem; font-weight:800; cursor:pointer; background:${isSelected ? "rgba(24,178,103,0.22)" : "rgba(7,19,13,0.85)"}; border:1px solid ${isSelected ? "#25e080" : "rgba(255,255,255,0.2)"}; color:${isSelected ? "#7ef9d0" : "#e8f5ee"};">
-              ${escapeHTML(v.name)}
-            </button>`;
-          }).join("")}
+      ? `<div class="variant-swatches-row" onclick="event.stopPropagation()">
+          ${visibleSwatches.map((v, idx) => renderSwatchBtn(v, idx)).join("")}
+          ${hiddenSwatches.length ? `
+            <button type="button" class="hebrew-range-trigger" title="Show More Options (${hebrewRangeLabel.replace(' ▾', '')})"
+              onclick="toggleHebrewPopover(${Number(item.id)}, event)">
+              ${hebrewRangeLabel}
+            </button>
+            <div class="detail-translucent-popover" id="hebrew-popover-${Number(item.id)}" style="border-color:rgba(37,224,128,0.45);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; padding-bottom:5px; border-bottom:1px solid rgba(37,224,128,0.22);">
+                <span style="font-size:0.66rem; font-weight:800; color:#7ef9d0; text-transform:uppercase; letter-spacing:0.05em;">More Options (${hebrewRangeLabel.replace(' ▾', '')})</span>
+                <button type="button" onclick="closeAllDetailPopovers()" style="background:none; border:none; color:#9eb5a7; font-size:0.75rem; font-weight:800; cursor:pointer; padding:0 2px;">✕</button>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                ${hiddenSwatches.map((v, hIdx) => renderSwatchBtn(v, 6 + hIdx)).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>`
       : "";
     const detailPlates = normalizeDetailImages(item);
@@ -6139,12 +6165,6 @@ function toggleHebrewPopover(productId, ev) {
 
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".detail-plates-row") && !e.target.closest(".variant-swatches-row")) {
-    closeAllDetailPopovers();
-  }
-});
-
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".detail-plates-row")) {
     closeAllDetailPopovers();
   }
 });
