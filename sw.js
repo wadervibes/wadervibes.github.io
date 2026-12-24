@@ -1,8 +1,6 @@
-const CACHE_NAME = "wadervibes-pwa-v7";
+const CACHE_NAME = "wadervibes-pwa-v8";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [
-  "/",
-  "/index.html",
   "/offline.html",
   "/manifest.json",
   "/icon-192.png",
@@ -49,20 +47,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML pages; show custom offline.html if user has no data and page isn't cached
+  // Network-first for HTML pages; ALWAYS show custom offline.html when offline
   if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname === "/") {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() =>
-          caches.match(req).then((cached) => cached || caches.match(OFFLINE_URL))
-        )
+      fetch(req).catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
