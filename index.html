@@ -952,13 +952,18 @@
     }
 
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      align-items: start;
-      gap: 1.75rem;
+      column-count: 3;
+      column-gap: 1.75rem;
       padding: 0.5rem 5% 4rem;
       max-width: 1200px;
       margin: 0 auto;
+    }
+    .grid > .card,
+    .grid > .skeleton-card {
+      break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+      margin-bottom: 1.75rem;
+      width: 100%;
     }
     .card {
       position: relative;
@@ -2488,11 +2493,15 @@
       .hero {
         padding: 2rem 4% 1.25rem;
       }
-      /* Fixed Desktop-Style 2-Column Storefront Grid on Phones */
+      /* Fixed Desktop-Style 2-Column Independent Masonry on Phones */
       .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
+        column-count: 2;
+        column-gap: 0.75rem;
         padding: 0.5rem 3.5% 3rem;
+      }
+      .grid > .card,
+      .grid > .skeleton-card {
+        margin-bottom: 0.75rem;
       }
       .card {
         border-radius: 14px;
