@@ -1077,38 +1077,32 @@
       display: inline-flex;
     }
 
-    /* --- Floating Medieval Scroll Drawer (Never Pushes Other Rows) --- */
+    /* --- In-Flow Medieval Scroll Drawer (Pushes Only Its Own Row Down) --- */
     .card {
       position: relative;
     }
     .card.price-frozen {
-      z-index: 60;
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
+      z-index: 20;
     }
     .card-scroll-drawer {
-      position: absolute;
-      top: calc(100% - 1px);
-      left: -1px;
-      right: -1px;
-      z-index: 65;
-      background: linear-gradient(180deg, rgba(11, 34, 21, 0.98) 0%, rgba(5, 19, 11, 0.99) 100%);
-      border: 1.5px solid #25e080;
-      border-top: 1px dashed rgba(37, 224, 128, 0.35);
-      border-radius: 0 0 18px 18px;
-      padding: 0 1.15rem;
-      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.92), 0 0 28px rgba(37, 224, 128, 0.28);
+      position: relative;
+      width: 100%;
+      background: transparent;
+      border-top: 1px dashed rgba(37, 224, 128, 0);
+      margin-top: 0;
+      padding: 0;
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
       pointer-events: none;
-      transform: translateY(-6px) scaleY(0.95);
+      transform: translateY(-4px);
       transform-origin: top center;
       transition:
-        grid-template-rows 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.32s ease,
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        padding 0.35s ease;
+        grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-top 0.35s ease,
+        border-color 0.35s ease;
     }
     .card-scroll-inner {
       overflow: hidden;
@@ -1119,13 +1113,14 @@
       grid-template-rows: 1fr;
       opacity: 1;
       pointer-events: auto;
-      padding: 4px 1.15rem 1.15rem;
-      transform: translateY(0) scaleY(1);
+      margin-top: 10px;
+      padding: 4px 0 2px;
+      border-top-color: rgba(37, 224, 128, 0.35);
+      transform: translateY(0);
     }
     .card.price-frozen .card-scroll-inner {
       overflow: visible;
     }
-
     /* Keep "Nationwide KE" / Hub Tag Pill on a Single Crisp Line */
     .badge,
     .tag-pill,
@@ -1155,14 +1150,20 @@
       font-weight: 800;
       color: #7ef9d0;
       opacity: 0.85;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       margin-top: 2px;
       cursor: pointer;
     }
     .card.price-frozen .tap-unroll-hint {
       display: none;
+    }
+    [id^="card-stock-"] {
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     /* --- Floating Picture-in-Picture (PiP) Mini Video Player --- */
@@ -2020,6 +2021,8 @@
     .shipping-note {
       font-size: 0.78rem;
       color: var(--text-muted);
+      white-space: nowrap;
+      display: inline-block;
     }
     select, input {
       width: 100%;
@@ -2515,6 +2518,7 @@
       }
       .shipping-note {
         font-size: 0.68rem;
+        white-space: nowrap;
       }
       .native-picker-btn {
         padding: 0.48rem 0.65rem;
