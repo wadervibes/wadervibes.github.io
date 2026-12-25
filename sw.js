@@ -1,4 +1,4 @@
-const CACHE_NAME = "wadervibes-pwa-v8";
+const CACHE_NAME = "wadervibes-pwa-v9";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [
   "/offline.html",
