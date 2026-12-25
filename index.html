@@ -6197,71 +6197,80 @@ function setCurrency(curr) {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           Price Locked
         </span>
-        ${item.isAdultItem ? `<span class="discreet-badge">${SVG_LOCK_SM} 18+ • Discreet Unbranded Packaging</span>` : ""}
-        ${isRandomPickItem(item) ? `<span class="random-pick-badge">🎲 Random Design Pick • Quality &amp; Qty Guaranteed</span>` : ""}        
-        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Sold by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
-        ${Number(item.regional_only || 0) === 1 ? (() => {
-          const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
-          const bCity = document.getElementById("cust-city")?.value || "";
-          const est = calcItemRegionalSurchargeUsd(item, 1, bCounty, bCity, "delivery");
-          if (est.blocked) {
-            return `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fda4af; background:rgba(225,29,72,0.14); border:1px solid rgba(251,113,133,0.45); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_LOCK_SM} Strictly ${escapeHTML(est.origin)} Only</div>`;
-          }
-          return est.feeUsd > 0
-            ? `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} ${escapeHTML(est.origin)} &bull; +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
-            : `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} Active in ${escapeHTML(est.origin)} &bull; Zero Regional Fee</div>`;
-        })() : (!item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">${SVG_CROWN_SM} Official Store &bull; Free Delivery ≥ ${formatPrice(25)}</div>` : "")}        
-        <h2 class="card-title">${safeTitle}</h2>
-        ${swatchesHTML}
-        ${detailPlatesHTML}     
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
+          <h2 class="card-title" style="margin-bottom:0; flex:1;">${safeTitle}</h2>
+          <div style="text-align:right; flex-shrink:0;">
+            <span class="price" id="card-price-${Number(item.id)}" style="font-size:1.08rem;">${escapeHTML(priceVal)}</span>
+            ${hasDeal ? `<div style="display:flex; align-items:center; justify-content:flex-end; gap:4px;"><span style="font-size:0.7rem; color:var(--text-muted); text-decoration:line-through;">${escapeHTML(formatPrice(compareUsd))}</span><span style="background:rgba(225,29,72,0.18); border:1px solid rgba(251,113,133,0.45); color:#fda4af; font-size:0.62rem; font-weight:900; padding:1px 5px; border-radius:999px;">-${discountPct}%</span></div>` : ""}
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="tap-unroll-hint">Tap to unroll options &amp; order ▾</span>
+          <span id="card-stock-${Number(item.id)}" style="margin-left:auto;">${stockStatusHTML}</span>
+        </div>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-          <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
-          <div style="display:inline-flex; align-items:center; gap:5px;">
-            <button type="button" data-pid="${Number(item.id)}" data-ver="${escapeHTML((item.updated_at || '').slice(0, 19))}" data-title="${safeTitle}" onclick="shareStorefrontDrop(this.dataset.pid, this.dataset.title, this.dataset.ver, this)"
-              style="display:inline-flex; align-items:center; gap:4px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; cursor:pointer;">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-              Share
-            </button>
-            <button type="button" onclick="discussDropInCommunity(${Number(item.id)})"
-              style="display:inline-flex; align-items:center; gap:5px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; cursor:pointer;">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              Discuss
-            </button>
+        <div class="card-scroll-drawer">
+          <div class="card-scroll-inner" style="padding-top:8px;">
+            ${item.isAdultItem ? `<span class="discreet-badge">${SVG_LOCK_SM} 18+ • Discreet Unbranded Packaging</span>` : ""}
+            ${isRandomPickItem(item) ? `<span class="random-pick-badge">🎲 Random Design Pick • Quality &amp; Qty Guaranteed</span>` : ""}
+            ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Sold by ${escapeHTML(item.seller_shop_name)}${item.seller_location ? ` &bull; ${SVG_PIN_SM} ${escapeHTML(item.seller_location)}` : ""}</div>` : ""}
+            ${Number(item.regional_only || 0) === 1 ? (() => {
+              const bCounty = document.getElementById("cust-county")?.value || "Kisumu";
+              const bCity = document.getElementById("cust-city")?.value || "";
+              const est = calcItemRegionalSurchargeUsd(item, 1, bCounty, bCity, "delivery");
+              if (est.blocked) {
+                return `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fda4af; background:rgba(225,29,72,0.14); border:1px solid rgba(251,113,133,0.45); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_LOCK_SM} Strictly ${escapeHTML(est.origin)} Only</div>`;
+              }
+              return est.feeUsd > 0
+                ? `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} ${escapeHTML(est.origin)} &bull; +${formatPrice(est.feeUsd)} transit to ${escapeHTML(bCity || bCounty)}</div>`
+                : `<div style="display:flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#7ef9d0; background:rgba(24,178,103,0.12); border:1px solid rgba(37,224,128,0.35); border-radius:7px; padding:3px 8px; margin-bottom:6px;">${SVG_PIN_SM} Active in ${escapeHTML(est.origin)} &bull; Zero Regional Fee</div>`;
+            })() : (!item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:700; color:#7ef9d0; margin-bottom:4px;">${SVG_CROWN_SM} Official Store &bull; Free Delivery ≥ ${formatPrice(25)}</div>` : "")}
+            ${swatchesHTML}
+            ${detailPlatesHTML}
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+              <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
+              <div style="display:inline-flex; align-items:center; gap:5px;">
+                <button type="button" data-pid="${Number(item.id)}" data-ver="${escapeHTML((item.updated_at || '').slice(0, 19))}" data-title="${safeTitle}" onclick="shareStorefrontDrop(this.dataset.pid, this.dataset.title, this.dataset.ver, this)"
+                  style="display:inline-flex; align-items:center; gap:4px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; cursor:pointer;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  Share
+                </button>
+                <button type="button" onclick="discussDropInCommunity(${Number(item.id)})"
+                  style="display:inline-flex; align-items:center; gap:5px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; cursor:pointer;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  Discuss
+                </button>
+              </div>
+            </div>
+            <p class="card-desc">${safeDesc}</p>
+            ${((item.description || "").trim().length > 55 || (item.specs || "").trim().length > 0) ? `
+              <button type="button" class="desc-more-btn" onclick="openProductDescriptionModal(${Number(item.id)})">
+                <span>Details &amp; Specs</span>
+                <span>▾</span>
+              </button>
+            ` : `<div style="margin-bottom:0.4rem;"></div>`}
+            ${bulkBadgeText ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.42); border-radius:7px; padding:2px 8px; margin-bottom:6px;">🔥 ${escapeHTML(bulkBadgeText)}</div>` : ""}
+            ${isAffiliate || isOutOfStock ? "" : `
+              <input type="hidden" id="size-${Number(item.id)}" value="${escapeHTML(sizes[0])}" />
+              <button type="button" class="native-picker-btn" onclick="openCardSizePicker(${Number(item.id)})">
+                <span id="size-label-${Number(item.id)}">Size: ${escapeHTML(sizes[0])}</span>
+                <span>▾</span>
+              </button>
+            `}
+            ${isAffiliate || isOutOfStock ? `
+              <button class="btn buy-now-btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+                ${isAffiliate ? "Shop Partner Flag" : "Sold Out"}
+              </button>
+            ` : `
+              <div style="display:grid; grid-template-columns:auto 1fr; gap:8px;">
+                <button type="button" class="btn btn-secondary add-bag-btn" data-id="${Number(item.id)}" style="padding:0.85rem 0.9rem; font-size:0.85rem; white-space:nowrap;">+ Bag</button>
+                <button type="button" class="btn buy-now-btn" data-id="${Number(item.id)}">Order Now</button>
+              </div>
+            `}
+            <div class="scroll-roller-rod"></div>
           </div>
         </div>
-        <p class="card-desc">${safeDesc}</p>
-        ${((item.description || "").trim().length > 55 || (item.specs || "").trim().length > 0) ? `
-          <button type="button" class="desc-more-btn" onclick="openProductDescriptionModal(${Number(item.id)})">
-            <span>Details &amp; Specs</span>
-            <span>▾</span>
-          </button>
-        ` : `<div style="margin-bottom:0.4rem;"></div>`}
-        ${bulkBadgeText ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.71rem; font-weight:800; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.42); border-radius:7px; padding:2px 8px; margin-bottom:6px;">🔥 ${escapeHTML(bulkBadgeText)}</div>` : ""}
-        <div class="price-row">
-          <div style="display:flex; flex-direction:column; gap:2px;">
-            <span class="price" id="card-price-${Number(item.id)}">${escapeHTML(priceVal)}</span>
-            ${hasDeal ? `<div style="display:flex; align-items:center; gap:5px;"><span style="font-size:0.74rem; color:var(--text-muted); text-decoration:line-through;">${escapeHTML(formatPrice(compareUsd))}</span><span style="background:rgba(225,29,72,0.18); border:1px solid rgba(251,113,133,0.45); color:#fda4af; font-size:0.66rem; font-weight:900; padding:1px 6px; border-radius:999px;">-${discountPct}%</span></div>` : ""}
-          </div>
-          <span id="card-stock-${Number(item.id)}">${stockStatusHTML}</span>
-        </div>
-     ${isAffiliate || isOutOfStock ? "" : `
-       <input type="hidden" id="size-${Number(item.id)}" value="${escapeHTML(sizes[0])}" />
-       <button type="button" class="native-picker-btn" onclick="openCardSizePicker(${Number(item.id)})">
-         <span id="size-label-${Number(item.id)}">Size: ${escapeHTML(sizes[0])}</span>
-         <span>▾</span>
-       </button>
-     `}
-        ${isAffiliate || isOutOfStock ? `
-          <button class="btn buy-now-btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
-            ${isAffiliate ? "Shop Partner Flag" : "Sold Out"}
-          </button>
-        ` : `
-          <div style="display:grid; grid-template-columns:auto 1fr; gap:8px;">
-            <button type="button" class="btn btn-secondary add-bag-btn" data-id="${Number(item.id)}" style="padding:0.85rem 0.9rem; font-size:0.85rem; white-space:nowrap;">+ Bag</button>
-            <button type="button" class="btn buy-now-btn" data-id="${Number(item.id)}">Order Now</button>
-          </div>
-        `}
       </div>
     `;
     grid.appendChild(card);
@@ -8534,5 +8543,80 @@ loadRatings();
   if (!navigator.onLine) handleOffline();
 })();
 </script>
+<!-- Floating Picture-in-Picture (PiP) Storefront Guide Player -->
+<div class="wader-pip-card" id="wader-pip-card" onclick="openWaderPipFullscreen()" title="Tap to watch storefront guide">
+  <button type="button" class="wader-pip-close" aria-label="Close mini video" onclick="event.stopPropagation(); dismissWaderPipCard()">✕</button>
+  <video id="wader-pip-mini-vid" muted loop playsinline preload="metadata"></video>
+  <span class="wader-pip-badge">▶ How to Shop</span>
+</div>
+
+<div class="wader-pip-fullscreen" id="wader-pip-fullscreen" onclick="if(event.target===this) closeWaderPipFullscreen()">
+  <div class="wader-pip-stage">
+    <div class="wader-pip-top-controls">
+      <button type="button" class="wader-pip-ctrl-btn" id="wader-pip-mute-btn" aria-label="Toggle Mute" onclick="toggleWaderPipMute()">🔊</button>
+      <button type="button" class="wader-pip-ctrl-btn" aria-label="Close Video" onclick="closeWaderPipFullscreen()">✕</button>
+    </div>
+    <video id="wader-pip-full-vid" loop playsinline controls></video>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Paste your HeyGen / Cloudinary Customer Guide MP4 link here:
+  const CUSTOMER_GUIDE_VIDEO_URL = "";
+  if (!CUSTOMER_GUIDE_VIDEO_URL) return;
+
+  const miniCard = document.getElementById("wader-pip-card");
+  const miniVid = document.getElementById("wader-pip-mini-vid");
+  const fullOverlay = document.getElementById("wader-pip-fullscreen");
+  const fullVid = document.getElementById("wader-pip-full-vid");
+  const muteBtn = document.getElementById("wader-pip-mute-btn");
+  const modalWatchBtn = document.getElementById("watch-customer-guide-btn");
+
+  if (modalWatchBtn) modalWatchBtn.style.display = "block";
+  if (miniVid) {
+    miniVid.src = CUSTOMER_GUIDE_VIDEO_URL;
+    miniVid.play().catch(() => {});
+  }
+  if (miniCard && !sessionStorage.getItem("wader_pip_dismissed")) {
+    miniCard.style.display = "block";
+  }
+
+  window.dismissWaderPipCard = function () {
+    sessionStorage.setItem("wader_pip_dismissed", "1");
+    if (miniVid) miniVid.pause();
+    if (miniCard) miniCard.style.display = "none";
+  };
+
+  window.openWaderPipFullscreen = function () {
+    if (!fullOverlay || !fullVid) return;
+    if (miniVid) miniVid.pause();
+    fullVid.src = CUSTOMER_GUIDE_VIDEO_URL;
+    fullVid.muted = false;
+    if (muteBtn) muteBtn.textContent = "🔊";
+    fullOverlay.classList.add("active");
+    fullVid.play().catch(() => {
+      fullVid.muted = true;
+      if (muteBtn) muteBtn.textContent = "🔇";
+      fullVid.play().catch(() => {});
+    });
+  };
+
+  window.closeWaderPipFullscreen = function () {
+    if (!fullOverlay || !fullVid) return;
+    fullVid.pause();
+    fullOverlay.classList.remove("active");
+    if (miniCard && !sessionStorage.getItem("wader_pip_dismissed") && miniVid) {
+      miniVid.play().catch(() => {});
+    }
+  };
+
+  window.toggleWaderPipMute = function () {
+    if (!fullVid || !muteBtn) return;
+    fullVid.muted = !fullVid.muted;
+    muteBtn.textContent = fullVid.muted ? "🔇" : "🔊";
+  };
+})();
+</script>  
 </body>
 </html>
