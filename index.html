@@ -1076,17 +1076,38 @@
       display: inline-flex;
     }
 
-    /* --- Medieval Scroll Unroll Drawer (Reveals Details Only When Price Locked) --- */
+    /* --- Floating Medieval Scroll Drawer (Never Pushes Other Rows) --- */
+    .card {
+      position: relative;
+    }
+    .card.price-frozen {
+      z-index: 60;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
     .card-scroll-drawer {
+      position: absolute;
+      top: calc(100% - 1px);
+      left: -1px;
+      right: -1px;
+      z-index: 65;
+      background: linear-gradient(180deg, rgba(11, 34, 21, 0.98) 0%, rgba(5, 19, 11, 0.99) 100%);
+      border: 1.5px solid #25e080;
+      border-top: 1px dashed rgba(37, 224, 128, 0.35);
+      border-radius: 0 0 18px 18px;
+      padding: 0 1.15rem;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.92), 0 0 28px rgba(37, 224, 128, 0.28);
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transform: translateY(-8px) scaleY(0.94);
+      pointer-events: none;
+      transform: translateY(-6px) scaleY(0.95);
       transform-origin: top center;
       transition:
-        grid-template-rows 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.42s ease,
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        grid-template-rows 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.35s ease;
     }
     .card-scroll-inner {
       overflow: hidden;
@@ -1096,10 +1117,23 @@
     .card.price-frozen .card-scroll-drawer {
       grid-template-rows: 1fr;
       opacity: 1;
+      pointer-events: auto;
+      padding: 4px 1.15rem 1.15rem;
       transform: translateY(0) scaleY(1);
     }
     .card.price-frozen .card-scroll-inner {
       overflow: visible;
+    }
+
+    /* Keep "Nationwide KE" / Hub Tag Pill on a Single Crisp Line */
+    .badge,
+    .tag-pill,
+    .card-media .badge {
+      white-space: nowrap !important;
+      flex-shrink: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .scroll-roller-rod {
       height: 5px;
