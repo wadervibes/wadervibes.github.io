@@ -5753,7 +5753,7 @@ function setCurrency(curr) {
 
     function getFastCardThumbUrl(url) {
       const clean = String(url || "").trim();
-      if (!clean.includes("https://cloudinary.com") || isVideoUrl(clean)) return clean;
+      if (!clean.includes("res.cloudinary.com") || isVideoUrl(clean)) return clean;
       return clean.replace(/\/upload\/(?:[^/]+\/)?/, "/upload/f_auto,q_auto:good,c_limit,w_560/");
     }
 
@@ -6092,9 +6092,11 @@ function setCurrency(curr) {
         return;
       }
     }
-    renderCategoryPills();
-    renderSellerPills();
-    renderProducts();
+    if (didChange || !document.querySelector("#product-grid .card")) {
+      renderCategoryPills();
+      renderSellerPills();
+      renderProducts();
+    }
     if (typeof loadRatings === "function") loadRatings();
   }
 
@@ -8043,59 +8045,8 @@ loadRatings();
       }
 
       paintWaderCommentsDOM(listEl, rows, hasNewTopComment);
-      return;
-
-            if (!Array.isArray(rows) || rows.length === 0) {
-        listEl.innerHTML = `<div style="color:#9eb5a7;font-size:13px;">No drop talk yet. Be the first to post!</div>`;
-        return;
-      }
-
-      const newest = rows.at(0);
-      const hasNewTopComment = lastTopCommentId !== null && newest.id !== lastTopCommentId;
-
-      if (hasNewTopComment && !waderCommentsExpanded) {
-        const oldTopCard = listEl.querySelector(".wc-card");
-        if (oldTopCard) {
-          oldTopCard.classList.add("wc-exiting");
-          await new Promise(resolve => setTimeout(resolve, 400));
-        }
-      }
-
-      lastTopCommentId = newest.id;
-
-      const latestHTML = buildCommentCardHTML(newest);
-      const olderRows = rows.slice(1);
-
-      if (olderRows.length === 0) {
-        listEl.innerHTML = latestHTML;
-        if (hasNewTopComment) {
-          const newCard = listEl.querySelector(".wc-card");
-          if (newCard) newCard.classList.add("wc-entering");
-        }
-        return;
-      }
-
-      const olderHTML = olderRows.map(buildCommentCardHTML).join("");
-      const btnLabel = waderCommentsExpanded
-        ? `▲ Hide older comments (${olderRows.length})`
-        : `▼ View ${olderRows.length} older ${olderRows.length === 1 ? "comment" : "comments"}`;
-
-      listEl.innerHTML = `
-        ${latestHTML}
-        <button type="button" id="wader-toggle-comments-btn" data-count="${olderRows.length}" onclick="toggleOlderWaderComments()"
-          style="align-self:flex-start; background:#04110a; border:1px solid #1e4d34; color:#7ef9d0; border-radius:999px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">
-          ${btnLabel}
-        </button>
-        <div id="wader-older-comments" class="${waderCommentsExpanded ? "open" : ""}">
-          ${olderHTML}
-        </div>
-      `;
-
-      if (hasNewTopComment) {
-        const newCard = listEl.querySelector(".wc-card");
-        if (newCard) newCard.classList.add("wc-entering");
-      }
     } catch (err) {
+
       listEl.innerHTML = `<div style="color:#9eb5a7;font-size:13px;">Waking up community feed... Post a comment or refresh in a few seconds.</div>`;
     }
   }
