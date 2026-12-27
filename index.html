@@ -17,16 +17,34 @@
   <script>
     (function () {
       const base = "https://wadervibes-core.onrender.com";
-      const ts = Date.now();
-      const grab = (path) => fetch(base + path, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const readCache = (k) => {
+        try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; }
+      };
+      const writeCache = (k, val) => {
+        try { if (val !== null) localStorage.setItem(k, JSON.stringify(val)); } catch (e) {}
+      };
+      const grab = (path, cacheKey) =>
+        fetch(base + path)
+          .then(r => r.ok ? r.json() : null)
+          .then(data => { if (data) writeCache(cacheKey, data); return data; })
+          .catch(() => null);
+
+      window.__WADER_CACHE__ = {
+        products: readCache("wader_swr_products_v1"),
+        categories: readCache("wader_swr_cats_v1"),
+        rate: readCache("wader_swr_rate_v1"),
+        comments: readCache("wader_swr_comments_v1")
+      };
+
       window.__WADER_PREFETCH__ = {
-        products: grab("/api/products?limit=250&t=" + ts),
-        categories: grab("/api/categories?t=" + ts),
-        rate: grab("/api/exchange-rate?t=" + ts),
-        comments: grab("/api/comments?t=" + ts)
+        products: grab("/api/products?limit=250", "wader_swr_products_v1"),
+        categories: grab("/api/categories", "wader_swr_cats_v1"),
+        rate: grab("/api/exchange-rate", "wader_swr_rate_v1"),
+        comments: grab("/api/comments", "wader_swr_comments_v1")
       };
     })();
   </script>
+
 
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#07130d" />
@@ -976,8 +994,13 @@
       backdrop-filter: blur(14px);
       display: flex;
       flex-direction: column;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 460px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(37, 224, 128, 0.08), inset 0 1px 0 rgba(126, 249, 208, 0.14);
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+    .card.price-frozen {
+      content-visibility: visible;
     }
     .card:hover {
       transform: translateY(-5px);
@@ -5728,16 +5751,23 @@ function setCurrency(curr) {
       return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) || u.includes("/video/upload/");
     }
 
+    function getFastCardThumbUrl(url) {
+      const clean = String(url || "").trim();
+      if (!clean.includes("https://cloudinary.com") || isVideoUrl(clean)) return clean;
+      return clean.replace(/\/upload\/(?:[^/]+\/)?/, "/upload/f_auto,q_auto:good,c_limit,w_560/");
+    }
+
     function renderCardMediaTag(productId, url, title) {
       if (!url) return `<span>#wadervibes</span>`;
       if (isVideoUrl(url)) {
         const posterUrl = url.includes("cloudinary.com")
-          ? url.replace("/upload/", "/upload/so_0,f_jpg,q_auto,w_800/").replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, ".jpg")
+          ? url.replace("/upload/", "/upload/so_0,f_jpg,q_auto,w_560/").replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, ".jpg")
           : "";
         const posterAttr = posterUrl ? `poster="${escapeHTML(posterUrl)}"` : "";
-        return `<video id="card-img-${Number(productId)}" src="${escapeHTML(url)}" ${posterAttr} autoplay loop muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;"></video>`;
+        return `<video id="card-img-${Number(productId)}" src="${escapeHTML(url)}" ${posterAttr} autoplay loop muted playsinline preload="none" style="width:100%;height:100%;object-fit:cover;"></video>`;
       }
-      return `<img id="card-img-${Number(productId)}" src="${escapeHTML(url)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async" />`;
+      const thumbUrl = getFastCardThumbUrl(url);
+      return `<img id="card-img-${Number(productId)}" src="${escapeHTML(thumbUrl)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async" />`;
     }
 
     function toRomanNumeral(num) {
@@ -5962,8 +5992,24 @@ function setCurrency(curr) {
     }
 
   let __productLoadRetries = 0;
+  let __lastProductsFingerprint = "";
 
   async function loadProducts() {
+    if (!ALL_PRODUCTS.length && window.__WADER_CACHE__?.products) {
+      const cached = window.__WADER_CACHE__.products;
+      ALL_PRODUCTS = Array.isArray(cached) ? cached : (cached.products || []);
+      window.ALL_PRODUCTS = ALL_PRODUCTS;
+      if (Array.isArray(window.__WADER_CACHE__.categories)) {
+        ALL_CATEGORIES_LIST = window.__WADER_CACHE__.categories;
+      }
+      if (ALL_PRODUCTS.length > 0) {
+        __lastProductsFingerprint = JSON.stringify(ALL_PRODUCTS.map(p => [p.id, p.price_usd, p.stock_quantity, p.updated_at]));
+        renderCategoryPills();
+        renderSellerPills();
+        renderProducts();
+      }
+    }
+
     try {
       const prefProd = window.__WADER_PREFETCH__?.products;
       const prefCat = window.__WADER_PREFETCH__?.categories;
@@ -5974,14 +6020,23 @@ function setCurrency(curr) {
       const [data, cData] = prefProd
         ? await Promise.all([prefProd, prefCat])
         : await Promise.all([
-            fetch(`${BACKEND_URL}/api/products?limit=250&t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null),
-            fetch(`${BACKEND_URL}/api/categories?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+            fetch(`${BACKEND_URL}/api/products?limit=250`).then(r => r.ok ? r.json() : null),
+            fetch(`${BACKEND_URL}/api/categories`).then(r => r.ok ? r.json() : null).catch(() => null)
           ]);
       if (!data) throw new Error("Server waking up");
       __productLoadRetries = 0;
-      ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
+      const freshProducts = Array.isArray(data) ? data : (data.products || []);
+      try { localStorage.setItem("wader_swr_products_v1", JSON.stringify(freshProducts)); } catch (e) {}
+      if (Array.isArray(cData)) {
+        ALL_CATEGORIES_LIST = cData;
+        try { localStorage.setItem("wader_swr_cats_v1", JSON.stringify(cData)); } catch (e) {}
+      }
+
+      const newFingerprint = JSON.stringify(freshProducts.map(p => [p.id, p.price_usd, p.stock_quantity, p.updated_at]));
+      const didChange = newFingerprint !== __lastProductsFingerprint;
+      __lastProductsFingerprint = newFingerprint;
+      ALL_PRODUCTS = freshProducts;
       window.ALL_PRODUCTS = ALL_PRODUCTS;
-      if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
 
       if (ALL_PRODUCTS.length > 0 && WADER_BAG.length > 0) {
         let bagChanged = false;
@@ -7916,22 +7971,79 @@ loadRatings();
     }
   };
 
+  function paintWaderCommentsDOM(listEl, rows, animateNew = false) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      listEl.innerHTML = `<div style="color:#9eb5a7;font-size:13px;">No drop talk yet. Be the first to post!</div>`;
+      return;
+    }
+    const newest = rows.at(0);
+    lastTopCommentId = newest.id;
+    const latestHTML = buildCommentCardHTML(newest);
+    const olderRows = rows.slice(1);
+    if (olderRows.length === 0) {
+      listEl.innerHTML = latestHTML;
+    } else {
+      const olderHTML = olderRows.map(buildCommentCardHTML).join("");
+      const btnLabel = waderCommentsExpanded
+        ? `▲ Hide older comments (${olderRows.length})`
+        : `▼ View ${olderRows.length} older ${olderRows.length === 1 ? "comment" : "comments"}`;
+      listEl.innerHTML = `
+        ${latestHTML}
+        <button type="button" id="wader-toggle-comments-btn" data-count="${olderRows.length}" onclick="toggleOlderWaderComments()"
+          style="align-self:flex-start; background:#04110a; border:1px solid #1e4d34; color:#7ef9d0; border-radius:999px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">
+          ${btnLabel}
+        </button>
+        <div id="wader-older-comments" class="${waderCommentsExpanded ? "open" : ""}">
+          ${olderHTML}
+        </div>
+      `;
+    }
+    if (animateNew) {
+      const newCard = listEl.querySelector(".wc-card");
+      if (newCard) newCard.classList.add("wc-entering");
+    }
+  }
+
   async function renderWaderComments(skipPrefetch = false) {
     const listEl = document.getElementById("wader-comments-list");
     if (!listEl) return;
     const reqId = ++commentRenderSeq;
+
+    if (!skipPrefetch && lastTopCommentId === null && Array.isArray(window.__WADER_CACHE__?.comments)) {
+      paintWaderCommentsDOM(listEl, window.__WADER_CACHE__.comments, false);
+    }
 
     try {
       const prefComments = !skipPrefetch ? window.__WADER_PREFETCH__?.comments : null;
       if (window.__WADER_PREFETCH__) window.__WADER_PREFETCH__.comments = null;
       const rows = prefComments
         ? await prefComments
-        : await fetch(`${COMMENTS_API}?t=${Date.now()}`, { cache: "no-store" }).then(r => {
+        : await fetch(COMMENTS_API).then(r => {
             if (!r.ok) throw new Error("Server waking up");
             return r.json();
           });
       if (reqId !== commentRenderSeq) return;
       if (!rows) throw new Error("Server waking up");
+      try { localStorage.setItem("wader_swr_comments_v1", JSON.stringify(rows)); } catch (e) {}
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        paintWaderCommentsDOM(listEl, [], false);
+        return;
+      }
+
+      const newest = rows.at(0);
+      const hasNewTopComment = lastTopCommentId !== null && newest.id !== lastTopCommentId;
+
+      if (hasNewTopComment && !waderCommentsExpanded) {
+        const oldTopCard = listEl.querySelector(".wc-card");
+        if (oldTopCard) {
+          oldTopCard.classList.add("wc-exiting");
+          await new Promise(resolve => setTimeout(resolve, 400));
+        }
+      }
+
+      paintWaderCommentsDOM(listEl, rows, hasNewTopComment);
+      return;
 
             if (!Array.isArray(rows) || rows.length === 0) {
         listEl.innerHTML = `<div style="color:#9eb5a7;font-size:13px;">No drop talk yet. Be the first to post!</div>`;
