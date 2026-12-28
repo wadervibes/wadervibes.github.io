@@ -970,19 +970,22 @@
     }
 
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      grid-auto-rows: 1px;
-      align-items: start;
-      column-gap: 1.75rem;
-      row-gap: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 1.75rem;
       padding: 0.5rem 5% 4rem;
       max-width: 1200px;
       margin: 0 auto;
     }
-    .grid > .card,
-    .grid > .skeleton-card {
-      grid-row-end: span var(--row-span, 470);
+    .masonry-col {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+    .masonry-col > .card,
+    .masonry-col > .skeleton-card {
       margin-bottom: 0;
     }
     .card {
@@ -2518,18 +2521,15 @@
       .hero {
         padding: 2rem 4% 1.25rem;
       }
-      /* Fixed Desktop-Style 2-Column Independent Grid on Phones */
+      /* Fixed Desktop-Style 2-Column Independent Flex Columns on Phones */
       .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-rows: 1px;
-        column-gap: 0.75rem;
-        row-gap: 0;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
         padding: 0.5rem 3.5% 3rem;
       }
-      .grid > .card,
-      .grid > .skeleton-card {
-        grid-row-end: span var(--row-span, 440);
-        margin-bottom: 0;
+      .masonry-col {
+        gap: 0.75rem;
       }
       .card {
         border-radius: 14px;
@@ -6110,10 +6110,13 @@ function setCurrency(curr) {
     }
   });
 
-  function renderProducts() {
-    const grid = document.getElementById("product-grid");
-    const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-    grid.innerHTML = "";
+    const colCount = window.innerWidth <= 720 ? 2 : (window.innerWidth <= 980 ? 2 : 3);
+    const colWrappers = Array.from({ length: colCount }, () => {
+      const col = document.createElement("div");
+      col.className = "masonry-col";
+      grid.appendChild(col);
+      return col;
+    });
 
     const filtered = ALL_PRODUCTS.map((item, idx) => {
       const resolvedCat = inferCategory(item);
@@ -6385,7 +6388,7 @@ function setCurrency(curr) {
         </div>
       </div>
     `;
-    grid.appendChild(card);
+    colWrappers[cardIdx % colCount].appendChild(card);
     if (window.__WADER_SCROLL_OBSERVER__) {
       window.__WADER_SCROLL_OBSERVER__.observe(card);
     } else {
@@ -8736,28 +8739,17 @@ loadRatings();
   };
 })();
 
-(function initWaderMasonry() {
-  const grid = document.getElementById("product-grid");
-  if (!grid || typeof ResizeObserver === "undefined") return;
-
-  const gapPx = () => (window.innerWidth <= 720 ? 12 : 28);
-  const ro = new ResizeObserver((entries) => {
-    const gap = gapPx();
-    for (const entry of entries) {
-      const card = entry.target;
-      const h = card.getBoundingClientRect().height;
-      if (h > 0) {
-        card.style.setProperty("--row-span", Math.ceil(h + gap));
+(function initLockedColumnsResize() {
+  let lastColCount = window.innerWidth <= 980 ? 2 : 3;
+  window.addEventListener("resize", () => {
+    const nextColCount = window.innerWidth <= 980 ? 2 : 3;
+    if (nextColCount !== lastColCount) {
+      lastColCount = nextColCount;
+      if (typeof renderProducts === "function" && ALL_PRODUCTS.length > 0) {
+        renderProducts();
       }
     }
   });
-
-  const observeAll = () => {
-    grid.querySelectorAll(".card, .skeleton-card").forEach((el) => ro.observe(el));
-  };
-
-  observeAll();
-  new MutationObserver(observeAll).observe(grid, { childList: true });
 })();
 </script>  
 </body>
