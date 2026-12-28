@@ -6110,6 +6110,11 @@ function setCurrency(curr) {
     }
   });
 
+  function renderProducts() {
+    const grid = document.getElementById("product-grid");
+    const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+    grid.innerHTML = "";
+
     const colCount = window.innerWidth <= 720 ? 2 : (window.innerWidth <= 980 ? 2 : 3);
     const colWrappers = Array.from({ length: colCount }, () => {
       const col = document.createElement("div");
